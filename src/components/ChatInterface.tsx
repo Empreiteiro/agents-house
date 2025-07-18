@@ -44,7 +44,7 @@ export const ChatInterface = () => {
               className="w-16 h-16"
             />
           </div>
-          <h1 className="text-3xl font-semibold text-foreground mb-2">New chat</h1>
+          <h1 className="text-3xl font-semibold text-foreground mb-2">Langflow Support Agent</h1>
         </div>
 
         {/* Example questions */}
