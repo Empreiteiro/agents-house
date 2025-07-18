@@ -32,7 +32,20 @@ export const ChatInterface = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col relative">
+      {/* Built with Langflow button */}
+      <button
+        onClick={() => window.open('https://www.langflow.org/', '_blank')}
+        className="absolute top-4 left-4 bg-white border border-gray-200 rounded-lg px-3 py-2 flex items-center gap-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors shadow-sm"
+      >
+        <img 
+          src="/lovable-uploads/2c513df2-54d7-43b1-9bd7-ff54bad5c224.png" 
+          alt="Langflow" 
+          className="w-4 h-4"
+        />
+        Built with Langflow
+      </button>
+
       {/* Main content */}
       <div className="flex-1 flex flex-col items-center justify-center px-4 max-w-4xl mx-auto w-full">
         {/* Logo and title */}
