@@ -52,6 +52,15 @@ export default {
 					DEFAULT: 'hsl(var(--card))',
 					foreground: 'hsl(var(--card-foreground))'
 				},
+				'chat-input': {
+					DEFAULT: 'hsl(var(--chat-input-background))',
+					border: 'hsl(var(--chat-input-border))'
+				},
+				'example-card': {
+					DEFAULT: 'hsl(var(--example-card-background))',
+					border: 'hsl(var(--example-card-border))',
+					hover: 'hsl(var(--example-card-hover))'
+				},
 				sidebar: {
 					DEFAULT: 'hsl(var(--sidebar-background))',
 					foreground: 'hsl(var(--sidebar-foreground))',
