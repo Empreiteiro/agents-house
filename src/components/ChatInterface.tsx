@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ExampleCard } from "@/components/ExampleCard";
-import { Send, Mic } from "lucide-react";
+import { Send } from "lucide-react";
 
 const exampleQuestions = [
   "How do I install Langflow?",
@@ -38,9 +38,11 @@ export const ChatInterface = () => {
         {/* Logo and title */}
         <div className="text-center mb-12">
           <div className="flex justify-center mb-6">
-            <div className="w-16 h-16 bg-primary rounded-xl flex items-center justify-center">
-              <div className="text-white text-2xl font-bold">≋</div>
-            </div>
+            <img 
+              src="/lovable-uploads/2c513df2-54d7-43b1-9bd7-ff54bad5c224.png" 
+              alt="Langflow" 
+              className="w-16 h-16"
+            />
           </div>
           <h1 className="text-3xl font-semibold text-foreground mb-2">New chat</h1>
         </div>
@@ -68,10 +70,7 @@ export const ChatInterface = () => {
               onKeyPress={handleKeyPress}
               className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-base"
             />
-            <div className="flex items-center gap-2 ml-2">
-              <Button variant="ghost" size="sm" className="p-2">
-                <Mic className="h-4 w-4" />
-              </Button>
+            <div className="flex items-center ml-2">
               <Button 
                 onClick={handleSend}
                 disabled={!message.trim()}
