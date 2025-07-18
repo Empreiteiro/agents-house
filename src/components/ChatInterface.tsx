@@ -50,8 +50,8 @@ export const ChatInterface = () => {
       <div className="flex-1 flex flex-col items-center justify-center px-4 max-w-4xl mx-auto w-full">
         {/* Logo and title */}
         <div className="text-center mb-12">
-          <div className="flex justify-center mb-4">
-            <img 
+          <div className="flex justify-center mb-2">
+            <img
               src="/lovable-uploads/2c513df2-54d7-43b1-9bd7-ff54bad5c224.png" 
               alt="Langflow" 
               className="w-20 h-20"
