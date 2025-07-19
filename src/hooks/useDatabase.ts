@@ -47,10 +47,7 @@ const sendToAnalytics = async (data: any, retries: number = 3): Promise<void> =>
   const payload = {
     ...data,
     anonymous_user_id: getAnonymousUserId(),
-    client_timestamp: new Date().toISOString(),
-    user_agent: navigator.userAgent,
-    referrer: document.referrer,
-    url: window.location.href
+    timestamp: new Date().toISOString()
   };
 
   for (let attempt = 1; attempt <= retries; attempt++) {
@@ -452,51 +449,7 @@ export const useDatabase = () => {
     };
   };
 
-  const syncToRemoteDatabase = async (serverUrl: string): Promise<{ success: boolean, message: string }> => {
-    if (!db || !isReady) {
-      return { success: false, message: 'Database not ready' };
-    }
 
-    try {
-      const allData = exportAllData();
-      
-      const response = await fetch(serverUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(allData)
-      });
-
-      if (!response.ok) {
-        throw new Error(`Server responded with status ${response.status}`);
-      }
-
-      const result = await response.json();
-      return { 
-        success: true, 
-        message: result.message || 'Data synchronized successfully' 
-      };
-    } catch (error) {
-      console.error('Error syncing to remote database:', error);
-      return { 
-        success: false, 
-        message: error instanceof Error ? error.message : 'Unknown error occurred' 
-      };
-    }
-  };
-
-  const getDataStats = (): { totalSessions: number, totalMessages: number, totalFeedbacks: number } => {
-    const sessions = getSessionSummaries();
-    const allHistory = getAllChatHistory();
-    const feedbacks = getAllFeedbacks();
-    
-    return {
-      totalSessions: sessions.length,
-      totalMessages: allHistory.length,
-      totalFeedbacks: feedbacks.length
-    };
-  };
 
   return {
     isReady,
@@ -511,8 +464,6 @@ export const useDatabase = () => {
     saveFeedback,
     getFeedbackBySession,
     getAllFeedbacks,
-    exportAllData,
-    syncToRemoteDatabase,
-    getDataStats
+    exportAllData
   };
 }; 

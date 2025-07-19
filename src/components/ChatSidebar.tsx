@@ -206,12 +206,7 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* Data Sync Section */}
-        <SidebarGroup>
-          <SidebarGroupContent className="px-2 pt-4">
-  
-          </SidebarGroupContent>
-        </SidebarGroup>
+
       </SidebarContent>
 
       <SidebarFooter>

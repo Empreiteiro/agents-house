@@ -41,6 +41,40 @@ npm i
 npm run dev
 ```
 
+## Running the Project
+
+### Development Mode
+
+To start the development server with hot reload:
+
+```bash
+npm run dev
+```
+
+The application will be available at `http://localhost:8080` (or another port if 8080 is in use).
+
+### Production Build
+
+To build the project for production:
+
+```bash
+npm run build
+```
+
+To preview the production build locally:
+
+```bash
+npm run preview
+```
+
+### Build Options
+
+- **Standard production build**: `npm run build`
+- **Development build** (with source maps): `npm run build:dev`
+- **Lint check**: `npm run lint`
+
+The production build will be output to the `dist/` directory.
+
 ## Environment Configuration
 
 This project requires the following environment variables to be set in a `.env` file:
@@ -50,9 +84,6 @@ This project requires the following environment variables to be set in a `.env` 
 SUPPORT_LANGFLOW_API_KEY=your_api_key_here
 SUPPORT_LANGFLOW_URL=http://34.121.141.105:7860/api/v1/run/7313c9ad-eb5e-439b-ba01-3dbc56210383
 
-# Data Sync Configuration (Optional)
-SUPPORT_SYNC_SERVER_URL=https://your-server.com/api/sync
-
 # Analytics Configuration (Optional) - Auto-collects usage data from all users
 SUPPORT_ANALYTICS_SERVER_URL=https://your-analytics-server.com/api/analytics
 ```
@@ -61,7 +92,6 @@ SUPPORT_ANALYTICS_SERVER_URL=https://your-analytics-server.com/api/analytics
 
 - **SUPPORT_LANGFLOW_API_KEY**: Your Langflow API key for authentication
 - **SUPPORT_LANGFLOW_URL**: Complete URL to your Langflow API endpoint including the flow ID
-- **SUPPORT_SYNC_SERVER_URL** (Optional): URL for manual data synchronization via UI
 - **SUPPORT_ANALYTICS_SERVER_URL** (Optional): URL for automatic usage data collection from all users
 
 **Note**: Replace the values with your actual Langflow server details and API credentials.
@@ -83,12 +113,10 @@ This application includes comprehensive data management with both local storage 
 - **Anonymous user tracking** with unique identifiers
 - **Retry logic** with exponential backoff for reliability
 - **Non-blocking operation** - doesn't affect user experience
-- **Rich metadata** including timestamps, user agent, referrer
+- **Simple payload** with essential data only
 
-### **Manual Data Export & Sync**
+### **Data Export**
 - Users can download complete backup as JSON
-- Manual sync to remote database via UI
-- Admin controls for data management
 
 ### **Analytics Data Format**
 Each interaction automatically sends:
@@ -102,10 +130,7 @@ Each interaction automatically sends:
     "session_id": "uuid"
   },
   "anonymous_user_id": "user_abc123_1705331045123",
-  "client_timestamp": "2024-01-15T14:30:45.123Z",
-  "user_agent": "Mozilla/5.0...",
-  "referrer": "https://example.com",
-  "url": "https://your-site.com"
+  "timestamp": "2024-01-15T14:30:45.123Z"
 }
 ```
 
@@ -116,7 +141,13 @@ Your analytics server receives POST requests with:
 - **Automatic retry** if server is temporarily down
 - **Anonymous user tracking** (no personal data)
 - **Session tracking** across conversations
-- **Metadata** for usage analytics
+- **Clean JSON payload** with essential data only
+
+**Example PostgreSQL server included**: See `postgres-analytics-example.js` for a complete Node.js + PostgreSQL implementation with:
+- Automatic table creation
+- Performance indexes
+- Analytics dashboard endpoints
+- Health monitoring
 
 Benefits:
 - 📊 **Usage Analytics**: Track popular questions, response quality
