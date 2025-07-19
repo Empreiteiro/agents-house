@@ -21,6 +21,7 @@ import { useDatabase } from '@/hooks/useDatabase';
 import { Download, MessageCircle, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+
 interface SessionSummary {
   session_id: string;
   last_timestamp: string;
@@ -156,7 +157,8 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
               </Button>
             </div>
           </div>
-          <SidebarGroupContent className="mt-3">
+          
+          <SidebarGroupContent className="px-2 pt-2">
             <SidebarMenu>
               {sessions.map((session) => (
                 <SidebarMenuItem key={session.session_id}>
@@ -179,39 +181,35 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
                       </div>
                     </div>
                   </SidebarMenuButton>
-                  <SidebarMenuAction showOnHover>
+                  
+                  <SidebarMenuAction>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-5 w-5"
-                        >
+                        <Button variant="ghost" size="icon" className="h-6 w-6">
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent side="right" align="start">
+                      <DropdownMenuContent align="end">
                         <DropdownMenuItem
+                          className="text-red-600 cursor-pointer"
                           onClick={() => handleDeleteSession(session.session_id)}
-                          className="text-destructive focus:text-destructive"
                         >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete conversation
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Delete Session
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </SidebarMenuAction>
                 </SidebarMenuItem>
               ))}
-              
-              {sessions.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-8 text-center text-sidebar-foreground/50">
-                  <MessageCircle className="h-8 w-8 mb-2 opacity-50" />
-                  <p className="text-sm">No conversations yet</p>
-                  <p className="text-xs mt-1">Start a new chat to begin</p>
-                </div>
-              )}
             </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {/* Data Sync Section */}
+        <SidebarGroup>
+          <SidebarGroupContent className="px-2 pt-4">
+  
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>

@@ -117,11 +117,15 @@ export const ChatInterface = () => {
   };
 
   const callLangflowAPI = async (inputValue: string): Promise<string> => {
-    const apiKey = import.meta.env.VITE_LANGFLOW_API_KEY;
-    const url = "http://34.121.141.105:7860/api/v1/run/7313c9ad-eb5e-439b-ba01-3dbc56210383";
+    const apiKey = import.meta.env.SUPPORT_LANGFLOW_API_KEY;
+    const baseUrl = import.meta.env.SUPPORT_LANGFLOW_URL;
     
     if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
-      throw new Error('API key not configured. Please set VITE_LANGFLOW_API_KEY in your .env file.');
+      throw new Error('API key not configured. Please set SUPPORT_LANGFLOW_API_KEY in your .env file.');
+    }
+    
+    if (!baseUrl) {
+      throw new Error('Langflow URL not configured. Please set SUPPORT_LANGFLOW_URL in your .env file.');
     }
 
     const payload = {
@@ -137,7 +141,7 @@ export const ChatInterface = () => {
     };
 
     try {
-      const response = await fetch(url, {
+      const response = await fetch(baseUrl, {
         method: "POST",
         headers: headers,
         body: JSON.stringify(payload)

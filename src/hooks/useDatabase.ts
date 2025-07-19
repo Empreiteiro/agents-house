@@ -25,6 +25,65 @@ interface Feedback {
   timestamp: string;
 }
 
+// Generate or get anonymous user ID
+const getAnonymousUserId = (): string => {
+  let userId = localStorage.getItem('langflow_anonymous_user_id');
+  if (!userId) {
+    userId = 'user_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+    localStorage.setItem('langflow_anonymous_user_id', userId);
+  }
+  return userId;
+};
+
+// Auto-sync functionality
+const sendToAnalytics = async (data: any, retries: number = 3): Promise<void> => {
+  const analyticsUrl = import.meta.env.SUPPORT_ANALYTICS_SERVER_URL;
+  
+  if (!analyticsUrl) {
+    console.log('Analytics server URL not configured, skipping auto-sync');
+    return;
+  }
+
+  const payload = {
+    ...data,
+    anonymous_user_id: getAnonymousUserId(),
+    client_timestamp: new Date().toISOString(),
+    user_agent: navigator.userAgent,
+    referrer: document.referrer,
+    url: window.location.href
+  };
+
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const response = await fetch(analyticsUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (response.ok) {
+        console.log('Data sent to analytics server successfully');
+        return;
+      }
+      
+      if (attempt === retries) {
+        console.warn('Failed to send to analytics server after all retries');
+      }
+    } catch (error) {
+      if (attempt === retries) {
+        console.warn('Analytics server unreachable, data saved locally only:', error);
+      }
+      
+      // Wait before retry (exponential backoff)
+      if (attempt < retries) {
+        await new Promise(resolve => setTimeout(resolve, Math.pow(2, attempt) * 1000));
+      }
+    }
+  }
+};
+
 export const useDatabase = () => {
   const [db, setDb] = useState<Database | null>(null);
   const [isReady, setIsReady] = useState(false);
@@ -123,10 +182,20 @@ export const useDatabase = () => {
         'INSERT INTO chat_history (timestamp, question, response, session_id) VALUES (?, ?, ?, ?)',
         [timestamp, question, response, sessionId]
       );
-
-      // Save to localStorage
-      saveToLocalStorage(db);
       
+      saveToLocalStorage(db);
+
+      // Auto-send to analytics server (non-blocking)
+      sendToAnalytics({
+        type: 'chat_message',
+        data: {
+          timestamp,
+          question,
+          response,
+          session_id: sessionId
+        }
+      }).catch(() => {}); // Ignore errors - local storage is primary
+
       return true;
     } catch (error) {
       console.error('Error saving chat record:', error);
@@ -134,33 +203,28 @@ export const useDatabase = () => {
     }
   };
 
-  const getChatHistory = (sessionId?: string): ChatRecord[] => {
+  const getChatHistory = (sessionId: string): ChatRecord[] => {
     if (!db || !isReady) return [];
 
     try {
-      let query = 'SELECT * FROM chat_history';
-      let params: string[] = [];
+      const results = db.exec('SELECT * FROM chat_history WHERE session_id = ? ORDER BY timestamp ASC', [sessionId]);
+      if (results.length === 0) return [];
 
-      if (sessionId) {
-        query += ' WHERE session_id = ?';
-        params = [sessionId];
-      }
-
-      query += ' ORDER BY timestamp ASC';
-
-      const stmt = db.prepare(query);
       const records: ChatRecord[] = [];
-      
-      if (params.length > 0) {
-        stmt.bind(params);
-      }
-      
-      while (stmt.step()) {
-        const row = stmt.getAsObject();
-        records.push(row as ChatRecord);
-      }
-      
-      stmt.free();
+      const columns = results[0].columns;
+      const values = results[0].values;
+
+      values.forEach(row => {
+        const record: ChatRecord = {
+          id: row[columns.indexOf('id')] as number,
+          timestamp: row[columns.indexOf('timestamp')] as string,
+          question: row[columns.indexOf('question')] as string,
+          response: row[columns.indexOf('response')] as string,
+          session_id: row[columns.indexOf('session_id')] as string
+        };
+        records.push(record);
+      });
+
       return records;
     } catch (error) {
       console.error('Error getting chat history:', error);
@@ -172,15 +236,24 @@ export const useDatabase = () => {
     if (!db || !isReady) return [];
 
     try {
-      const stmt = db.prepare('SELECT * FROM chat_history ORDER BY timestamp DESC');
+      const results = db.exec('SELECT * FROM chat_history ORDER BY timestamp DESC');
+      if (results.length === 0) return [];
+
       const records: ChatRecord[] = [];
-      
-      while (stmt.step()) {
-        const row = stmt.getAsObject();
-        records.push(row as ChatRecord);
-      }
-      
-      stmt.free();
+      const columns = results[0].columns;
+      const values = results[0].values;
+
+      values.forEach(row => {
+        const record: ChatRecord = {
+          id: row[columns.indexOf('id')] as number,
+          timestamp: row[columns.indexOf('timestamp')] as string,
+          question: row[columns.indexOf('question')] as string,
+          response: row[columns.indexOf('response')] as string,
+          session_id: row[columns.indexOf('session_id')] as string
+        };
+        records.push(record);
+      });
+
       return records;
     } catch (error) {
       console.error('Error getting all chat history:', error);
@@ -192,28 +265,46 @@ export const useDatabase = () => {
     if (!db || !isReady) return [];
 
     try {
-      const stmt = db.prepare(`
+      const results = db.exec(`
         SELECT 
           session_id,
           MAX(timestamp) as last_timestamp,
-          MIN(timestamp) as first_timestamp,
           COUNT(*) as message_count,
-          (SELECT question FROM chat_history ch2 
-           WHERE ch2.session_id = ch1.session_id 
-           ORDER BY timestamp DESC LIMIT 1) as last_question
-        FROM chat_history ch1 
+          MIN(timestamp) as first_timestamp
+        FROM chat_history 
         GROUP BY session_id 
         ORDER BY last_timestamp DESC
       `);
-      
+
+      if (results.length === 0) return [];
+
       const summaries: SessionSummary[] = [];
-      
-      while (stmt.step()) {
-        const row = stmt.getAsObject();
-        summaries.push(row as SessionSummary);
-      }
-      
-      stmt.free();
+      const columns = results[0].columns;
+      const values = results[0].values;
+
+      values.forEach(row => {
+        const sessionId = row[columns.indexOf('session_id')] as string;
+        
+        // Get the last question for this session
+        const lastQuestionResult = db!.exec(
+          'SELECT question FROM chat_history WHERE session_id = ? ORDER BY timestamp DESC LIMIT 1',
+          [sessionId]
+        );
+        
+        const lastQuestion = lastQuestionResult.length > 0 && lastQuestionResult[0].values.length > 0
+          ? lastQuestionResult[0].values[0][0] as string
+          : 'No messages';
+
+        const summary: SessionSummary = {
+          session_id: sessionId,
+          last_timestamp: row[columns.indexOf('last_timestamp')] as string,
+          message_count: row[columns.indexOf('message_count')] as number,
+          last_question: lastQuestion,
+          first_timestamp: row[columns.indexOf('first_timestamp')] as string
+        };
+        summaries.push(summary);
+      });
+
       return summaries;
     } catch (error) {
       console.error('Error getting session summaries:', error);
@@ -226,6 +317,7 @@ export const useDatabase = () => {
 
     try {
       db.run('DELETE FROM chat_history');
+      db.run('DELETE FROM feedback');
       saveToLocalStorage(db);
       return true;
     } catch (error) {
@@ -272,6 +364,18 @@ export const useDatabase = () => {
       );
       
       saveToLocalStorage(db);
+
+      // Auto-send to analytics server (non-blocking)
+      sendToAnalytics({
+        type: 'feedback',
+        data: {
+          session_id: sessionId,
+          rating,
+          feedback_text: feedbackText,
+          timestamp
+        }
+      }).catch(() => {}); // Ignore errors - local storage is primary
+
       return true;
     } catch (error) {
       console.error('Error saving feedback:', error);
@@ -337,6 +441,63 @@ export const useDatabase = () => {
     }
   };
 
+  const exportAllData = (): { chatHistory: ChatRecord[], feedbacks: Feedback[], exportedAt: string } => {
+    const chatHistory = getAllChatHistory();
+    const feedbacks = getAllFeedbacks();
+    
+    return {
+      chatHistory,
+      feedbacks,
+      exportedAt: new Date().toISOString()
+    };
+  };
+
+  const syncToRemoteDatabase = async (serverUrl: string): Promise<{ success: boolean, message: string }> => {
+    if (!db || !isReady) {
+      return { success: false, message: 'Database not ready' };
+    }
+
+    try {
+      const allData = exportAllData();
+      
+      const response = await fetch(serverUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(allData)
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server responded with status ${response.status}`);
+      }
+
+      const result = await response.json();
+      return { 
+        success: true, 
+        message: result.message || 'Data synchronized successfully' 
+      };
+    } catch (error) {
+      console.error('Error syncing to remote database:', error);
+      return { 
+        success: false, 
+        message: error instanceof Error ? error.message : 'Unknown error occurred' 
+      };
+    }
+  };
+
+  const getDataStats = (): { totalSessions: number, totalMessages: number, totalFeedbacks: number } => {
+    const sessions = getSessionSummaries();
+    const allHistory = getAllChatHistory();
+    const feedbacks = getAllFeedbacks();
+    
+    return {
+      totalSessions: sessions.length,
+      totalMessages: allHistory.length,
+      totalFeedbacks: feedbacks.length
+    };
+  };
+
   return {
     isReady,
     saveChatRecord,
@@ -349,6 +510,9 @@ export const useDatabase = () => {
     getMostRecentSessionId,
     saveFeedback,
     getFeedbackBySession,
-    getAllFeedbacks
+    getAllFeedbacks,
+    exportAllData,
+    syncToRemoteDatabase,
+    getDataStats
   };
 }; 
