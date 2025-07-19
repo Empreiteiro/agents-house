@@ -17,6 +17,14 @@ interface SessionSummary {
   first_timestamp: string;
 }
 
+interface Feedback {
+  id?: number;
+  session_id: string;
+  rating: number; // 1-3 estrelas
+  feedback_text: string;
+  timestamp: string;
+}
+
 export const useDatabase = () => {
   const [db, setDb] = useState<Database | null>(null);
   const [isReady, setIsReady] = useState(false);
@@ -37,6 +45,24 @@ export const useDatabase = () => {
           // Load existing database from localStorage
           const uint8Array = new Uint8Array(JSON.parse(existingData));
           database = new SQL.Database(uint8Array);
+          
+          // Check if feedback table exists, create if not
+          const tableExists = database.exec(`
+            SELECT name FROM sqlite_master 
+            WHERE type='table' AND name='feedback'
+          `);
+          
+          if (tableExists.length === 0) {
+            database.run(`
+              CREATE TABLE feedback (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id TEXT NOT NULL,
+                rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 3),
+                feedback_text TEXT,
+                timestamp TEXT NOT NULL
+              )
+            `);
+          }
         } else {
           // Create new database
           database = new SQL.Database();
@@ -49,6 +75,17 @@ export const useDatabase = () => {
               question TEXT NOT NULL,
               response TEXT NOT NULL,
               session_id TEXT NOT NULL
+            )
+          `);
+          
+          // Create the feedback table
+          database.run(`
+            CREATE TABLE feedback (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              session_id TEXT NOT NULL,
+              rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 3),
+              feedback_text TEXT,
+              timestamp TEXT NOT NULL
             )
           `);
         }
@@ -220,6 +257,86 @@ export const useDatabase = () => {
     return summaries.length > 0 ? summaries[0].session_id : null;
   };
 
+  const saveFeedback = async (sessionId: string, rating: number, feedbackText: string): Promise<boolean> => {
+    if (!db || !isReady) {
+      console.error('Database not ready');
+      return false;
+    }
+
+    try {
+      const timestamp = new Date().toISOString();
+      
+      db.run(
+        'INSERT INTO feedback (session_id, rating, feedback_text, timestamp) VALUES (?, ?, ?, ?)',
+        [sessionId, rating, feedbackText, timestamp]
+      );
+      
+      saveToLocalStorage(db);
+      return true;
+    } catch (error) {
+      console.error('Error saving feedback:', error);
+      return false;
+    }
+  };
+
+  const getFeedbackBySession = (sessionId: string): Feedback[] => {
+    if (!db || !isReady) return [];
+
+    try {
+      const results = db.exec('SELECT * FROM feedback WHERE session_id = ? ORDER BY timestamp DESC', [sessionId]);
+      if (results.length === 0) return [];
+
+      const feedbacks: Feedback[] = [];
+      const columns = results[0].columns;
+      const values = results[0].values;
+
+      values.forEach(row => {
+        const feedback: Feedback = {
+          id: row[columns.indexOf('id')] as number,
+          session_id: row[columns.indexOf('session_id')] as string,
+          rating: row[columns.indexOf('rating')] as number,
+          feedback_text: row[columns.indexOf('feedback_text')] as string,
+          timestamp: row[columns.indexOf('timestamp')] as string
+        };
+        feedbacks.push(feedback);
+      });
+
+      return feedbacks;
+    } catch (error) {
+      console.error('Error getting feedback by session:', error);
+      return [];
+    }
+  };
+
+  const getAllFeedbacks = (): Feedback[] => {
+    if (!db || !isReady) return [];
+
+    try {
+      const results = db.exec('SELECT * FROM feedback ORDER BY timestamp DESC');
+      if (results.length === 0) return [];
+
+      const feedbacks: Feedback[] = [];
+      const columns = results[0].columns;
+      const values = results[0].values;
+
+      values.forEach(row => {
+        const feedback: Feedback = {
+          id: row[columns.indexOf('id')] as number,
+          session_id: row[columns.indexOf('session_id')] as string,
+          rating: row[columns.indexOf('rating')] as number,
+          feedback_text: row[columns.indexOf('feedback_text')] as string,
+          timestamp: row[columns.indexOf('timestamp')] as string
+        };
+        feedbacks.push(feedback);
+      });
+
+      return feedbacks;
+    } catch (error) {
+      console.error('Error getting all feedbacks:', error);
+      return [];
+    }
+  };
+
   return {
     isReady,
     saveChatRecord,
@@ -229,6 +346,9 @@ export const useDatabase = () => {
     clearChatHistory,
     clearSession,
     exportChatHistory,
-    getMostRecentSessionId
+    getMostRecentSessionId,
+    saveFeedback,
+    getFeedbackBySession,
+    getAllFeedbacks
   };
 }; 

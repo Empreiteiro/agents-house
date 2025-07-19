@@ -1,16 +1,18 @@
 import { ChatSidebar } from '@/components/ChatSidebar';
 import { ExampleCard } from "@/components/ExampleCard";
+import { FeedbackForm } from "@/components/FeedbackForm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
+  SidebarProvider
 } from "@/components/ui/sidebar";
 import { useDatabase } from '@/hooks/useDatabase';
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import ReactMarkdown from 'react-markdown';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import remarkGfm from 'remark-gfm';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -33,9 +35,10 @@ export const ChatInterface = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [sessionId, setSessionId] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
   
   // Database hook
-  const { isReady: dbReady, saveChatRecord, getChatHistory, getMostRecentSessionId } = useDatabase();
+  const { isReady: dbReady, saveChatRecord, getChatHistory, getMostRecentSessionId, getFeedbackBySession } = useDatabase();
 
   // Generate or retrieve sessionId on component mount
   useEffect(() => {
@@ -87,6 +90,10 @@ export const ChatInterface = () => {
     setSessionId(newSessionId);
     localStorage.setItem('langflow_current_session_id', newSessionId);
     loadSessionMessages(newSessionId);
+    
+    // Check if this session already has feedback
+    const existingFeedback = getFeedbackBySession(newSessionId);
+    setShowFeedback(existingFeedback.length === 0); // Show feedback only if none exists
   };
 
   const handleNewSession = () => {
@@ -94,6 +101,19 @@ export const ChatInterface = () => {
     setSessionId(newSessionId);
     localStorage.setItem('langflow_current_session_id', newSessionId);
     setMessages([]);
+    setShowFeedback(false); // Reset feedback for new session
+  };
+
+  // Show feedback after some messages are exchanged and there's no loading
+  useEffect(() => {
+    if (messages.length >= 2 && !isLoading && sessionId) {
+      const existingFeedback = getFeedbackBySession(sessionId);
+      setShowFeedback(existingFeedback.length === 0);
+    }
+  }, [messages.length, isLoading, sessionId]);
+
+  const handleFeedbackSubmitted = () => {
+    setShowFeedback(false);
   };
 
   const callLangflowAPI = async (inputValue: string): Promise<string> => {
@@ -222,7 +242,12 @@ export const ChatInterface = () => {
   };
 
   return (
-    <SidebarProvider defaultOpen>
+    <SidebarProvider 
+      defaultOpen
+      style={{
+        "--sidebar-width": "350px"
+      } as React.CSSProperties}
+    >
       <ChatSidebar
         currentSessionId={sessionId}
         onSessionSelect={handleSessionSelect}
@@ -233,7 +258,6 @@ export const ChatInterface = () => {
         <div className="flex h-screen flex-col">
           {/* Fixed Header */}
           <header className="flex h-16 shrink-0 items-center gap-2 px-4">
-            <SidebarTrigger className="-ml-1" />
             <h1 className="text-sm font-medium text-muted-foreground">
               {sessionId ? `Session: ${sessionId}` : 'Langflow Support Agent'}
             </h1>
@@ -298,7 +322,34 @@ export const ChatInterface = () => {
                                     >
                                       {children}
                                     </a>
-                                  )
+                                  ),
+                                  // Custom code block component with syntax highlighting
+                                  code: ({ className, children, ...props }) => {
+                                    const match = /language-(\w+)/.exec(className || '');
+                                    const language = match ? match[1] : '';
+                                    
+                                    return match ? (
+                                      <SyntaxHighlighter
+                                        style={oneDark}
+                                        language={language}
+                                        PreTag="div"
+                                        className="rounded-md"
+                                        showLineNumbers={false}
+                                        wrapLines={true}
+                                        customStyle={{
+                                          margin: 0,
+                                          borderRadius: '6px',
+                                          fontSize: '14px'
+                                        }}
+                                      >
+                                        {String(children).replace(/\n$/, '')}
+                                      </SyntaxHighlighter>
+                                    ) : (
+                                      <code className="bg-muted px-1.5 py-0.5 rounded text-sm font-mono" {...props}>
+                                        {children}
+                                      </code>
+                                    );
+                                  }
                                 }}
                               >
                                 {msg.text}
@@ -321,6 +372,16 @@ export const ChatInterface = () => {
                             <span>Thinking...</span>
                           </div>
                         </div>
+                      </div>
+                    )}
+                    
+                    {/* Feedback Form */}
+                    {showFeedback && sessionId && !isLoading && (
+                      <div className="mt-8">
+                        <FeedbackForm 
+                          sessionId={sessionId} 
+                          onFeedbackSubmitted={handleFeedbackSubmitted}
+                        />
                       </div>
                     )}
                   </div>

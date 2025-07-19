@@ -120,7 +120,7 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
   };
 
   return (
-    <Sidebar className="w-[290px]">
+    <Sidebar className="w-[350px]">
       <SidebarHeader>
         <div className="flex items-center px-4 h-16">
           <span className="font-semibold text-sidebar-foreground">Support Agent</span>
