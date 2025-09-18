@@ -215,10 +215,10 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
           <div className="flex justify-center">
             <ThemeToggle />
           </div>
-          <div className="flex justify-center">
+          <div className="mx-3">
             <button
               onClick={() => window.open('https://www.langflow.org/', '_blank')}
-              className="bg-white border border-gray-200 rounded-lg px-4 py-2.5 flex items-center gap-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors shadow-sm"
+              className="w-full bg-white border border-gray-200 rounded-lg px-4 py-2.5 flex items-center justify-center gap-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors shadow-sm"
             >
               <img 
                 src="/lovable-uploads/2c513df2-54d7-43b1-9bd7-ff54bad5c224.png" 
