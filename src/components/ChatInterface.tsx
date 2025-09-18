@@ -262,8 +262,7 @@ export const ChatInterface = () => {
       <SidebarInset>
         <div className="flex h-screen flex-col">
           {/* Fixed Header */}
-          <header className="flex h-16 shrink-0 items-center justify-between px-4">
-            <ThemeToggle />
+          <header className="flex h-16 shrink-0 items-center justify-end px-4">
             <h1 className="text-sm font-medium text-muted-foreground">
               {sessionId ? `Session: ${sessionId}` : 'Langflow Support Agent'}
             </h1>

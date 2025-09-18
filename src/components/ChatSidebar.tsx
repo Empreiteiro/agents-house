@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -210,18 +211,23 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
       </SidebarContent>
 
       <SidebarFooter>
-        <div className="flex justify-center px-2 py-3">
-          <button
-            onClick={() => window.open('https://www.langflow.org/', '_blank')}
-            className="bg-white border border-gray-200 rounded-lg px-4 py-2.5 flex items-center gap-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors shadow-sm"
-          >
-            <img 
-              src="/lovable-uploads/2c513df2-54d7-43b1-9bd7-ff54bad5c224.png" 
-              alt="Langflow" 
-              className="w-4 h-4"
-            />
-            Built with Langflow
-          </button>
+        <div className="flex flex-col gap-3 px-2 py-3">
+          <div className="flex justify-center">
+            <ThemeToggle />
+          </div>
+          <div className="flex justify-center">
+            <button
+              onClick={() => window.open('https://www.langflow.org/', '_blank')}
+              className="bg-white border border-gray-200 rounded-lg px-4 py-2.5 flex items-center gap-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors shadow-sm"
+            >
+              <img 
+                src="/lovable-uploads/2c513df2-54d7-43b1-9bd7-ff54bad5c224.png" 
+                alt="Langflow" 
+                className="w-4 h-4"
+              />
+              Built with Langflow
+            </button>
+          </div>
         </div>
       </SidebarFooter>
     </Sidebar>
