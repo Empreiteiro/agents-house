@@ -261,7 +261,7 @@ export const ChatInterface = () => {
           {/* Fixed Header */}
           <header className="flex h-16 shrink-0 items-center justify-between px-4">
             <h1 className="text-sm font-medium text-muted-foreground">
-              {sessionId ? `Session: ${sessionId}` : 'Langflow Support Agent'}
+              Langflow Support Agent
             </h1>
           </header>
 
