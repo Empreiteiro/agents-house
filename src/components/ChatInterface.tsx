@@ -277,10 +277,11 @@ export const ChatInterface = () => {
       <SidebarInset>
         <div className="flex h-screen flex-col">
           {/* Fixed Header */}
-          <header className="flex h-16 shrink-0 items-center justify-end px-4">
+          <header className="flex h-16 shrink-0 items-center justify-between px-4">
             <h1 className="text-sm font-medium text-muted-foreground">
               {sessionId ? `Session: ${sessionId}` : 'Langflow Support Agent'}
             </h1>
+            <ThemeToggle />
           </header>
 
           {/* Scrollable Content Area */}
@@ -294,7 +295,12 @@ export const ChatInterface = () => {
                       <img
                         src="/lovable-uploads/2c513df2-54d7-43b1-9bd7-ff54bad5c224.png" 
                         alt="Langflow" 
-                        className="w-20 h-20"
+                        className="w-20 h-20 dark:hidden"
+                      />
+                      <img
+                        src="/lovable-uploads/langflow-logo-white.png" 
+                        alt="Langflow" 
+                        className="w-20 h-20 hidden dark:block"
                       />
                     </div>
                     <h1 className="text-2xl font-semibold text-foreground mb-2">Langflow Support Agent</h1>
