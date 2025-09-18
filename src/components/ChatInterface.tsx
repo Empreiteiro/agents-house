@@ -260,9 +260,6 @@ export const ChatInterface = () => {
         <div className="flex h-screen flex-col">
           {/* Fixed Header */}
           <header className="flex h-16 shrink-0 items-center justify-between px-4">
-            <h1 className="text-sm font-medium text-muted-foreground">
-              Langflow Support Agent
-            </h1>
           </header>
 
           {/* Scrollable Content Area */}
