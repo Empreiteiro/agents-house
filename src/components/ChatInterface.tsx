@@ -121,6 +121,12 @@ export const ChatInterface = () => {
     const apiKey = import.meta.env.SUPPORT_LANGFLOW_API_KEY;
     const baseUrl = import.meta.env.SUPPORT_LANGFLOW_URL;
     
+    console.log('🔧 API Configuration:', {
+      apiKey: apiKey ? 'SET' : 'NOT SET',
+      baseUrl,
+      sessionId
+    });
+    
     if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
       throw new Error('API key not configured. Please set SUPPORT_LANGFLOW_API_KEY in your .env file.');
     }
@@ -141,12 +147,16 @@ export const ChatInterface = () => {
       "Content-Type": "application/json"
     };
 
+    console.log('📤 Sending request:', { baseUrl, payload, headers });
+    
     try {
       const response = await fetch(baseUrl, {
         method: "POST",
         headers: headers,
         body: JSON.stringify(payload)
       });
+      
+      console.log('📥 Response status:', response.status, response.statusText);
 
       if (!response.ok) {
         throw new Error(`API request failed with status ${response.status}`);
@@ -166,7 +176,12 @@ export const ChatInterface = () => {
         return JSON.stringify(data);
       }
     } catch (error) {
-      console.error("Error calling Langflow API:", error);
+      console.error("❌ Error calling Langflow API:", error);
+      console.error("❌ Error details:", {
+        message: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined,
+        name: error instanceof Error ? error.name : undefined
+      });
       throw error;
     }
   };
