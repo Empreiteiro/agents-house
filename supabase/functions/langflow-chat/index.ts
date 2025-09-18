@@ -27,10 +27,9 @@ serve(async (req) => {
 
     console.log('Making request to Langflow API...');
     
-    const response = await fetch(langflowUrl, {
+    const response = await fetch(`${langflowUrl}&x-api-key=${langflowApiKey}`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${langflowApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
