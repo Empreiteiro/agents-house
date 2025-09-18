@@ -263,20 +263,7 @@ export const ChatInterface = () => {
         <div className="flex h-screen flex-col">
           {/* Fixed Header */}
           <header className="flex h-16 shrink-0 items-center justify-between px-4">
-            <div className="flex items-center gap-4">
-              <ThemeToggle />
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-secondary/50 rounded-lg border border-border/50">
-                <div className="w-2 h-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full"></div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-auto p-0 text-sm font-medium text-foreground hover:bg-transparent"
-                  onClick={() => window.open('https://www.langflow.org/', '_blank')}
-                >
-                  Built with Langflow
-                </Button>
-              </div>
-            </div>
+            <ThemeToggle />
             <h1 className="text-sm font-medium text-muted-foreground">
               {sessionId ? `Session: ${sessionId}` : 'Langflow Support Agent'}
             </h1>
