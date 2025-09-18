@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { Separator } from "@/components/ui/separator";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -212,6 +213,7 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
 
       <SidebarFooter>
         <div className="flex flex-col gap-8 px-2 py-3">
+          <Separator className="bg-border" />
           <div className="mx-3">
             <ThemeToggle />
           </div>
