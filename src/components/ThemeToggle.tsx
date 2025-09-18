@@ -6,7 +6,7 @@ export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center justify-between w-full">
       <span className="text-sm font-medium text-foreground">Theme</span>
       <div className="flex items-center border border-border rounded-md">
         <Button
