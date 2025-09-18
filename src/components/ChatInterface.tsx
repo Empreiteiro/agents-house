@@ -1,7 +1,7 @@
 import { ChatSidebar } from '@/components/ChatSidebar';
 import { ExampleCard } from "@/components/ExampleCard";
 import { FeedbackForm } from "@/components/FeedbackForm";
-import { ThemeToggle } from "@/components/ThemeToggle";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -263,9 +263,6 @@ export const ChatInterface = () => {
             <h1 className="text-sm font-medium text-muted-foreground">
               {sessionId ? `Session: ${sessionId}` : 'Langflow Support Agent'}
             </h1>
-            <div className="flex items-center gap-2">
-              <ThemeToggle />
-            </div>
           </header>
 
           {/* Scrollable Content Area */}
