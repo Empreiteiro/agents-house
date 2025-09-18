@@ -40,7 +40,7 @@ export const ChatInterface = () => {
   const [showFeedback, setShowFeedback] = useState(false);
   
   // Database hook
-  const { isReady: dbReady, user, saveChatRecord, getChatHistory, getMostRecentSessionId, getFeedbackBySession } = useDatabase();
+  const { isReady: dbReady, saveChatRecord, getChatHistory, getMostRecentSessionId, getFeedbackBySession, saveBrowserSession } = useDatabase();
 
   // Generate or retrieve sessionId on component mount
   useEffect(() => {
@@ -60,7 +60,7 @@ export const ChatInterface = () => {
         
         // Load messages for this session
         if (currentSessionId) {
-          await loadSessionMessages(currentSessionId);
+          await loadsessionMessages(currentSessionId);
         }
       };
       
@@ -68,7 +68,7 @@ export const ChatInterface = () => {
     }
   }, [dbReady]);
 
-  const loadSessionMessages = async (sessionId: string) => {
+  const loadsessionMessages = async (sessionId: string) => {
     try {
       const chatHistory = await getChatHistory(sessionId);
       const loadedMessages: Message[] = chatHistory.map((record, index) => ([
@@ -87,6 +87,11 @@ export const ChatInterface = () => {
       ])).flat();
       
       setMessages(loadedMessages);
+      
+      // Mark this session as belonging to this browser
+      if (sessionId) {
+        saveBrowserSession(sessionId);
+      }
     } catch (error) {
       console.error('Error loading session messages:', error);
     }
@@ -95,7 +100,7 @@ export const ChatInterface = () => {
   const handleSessionSelect = async (newSessionId: string) => {
     setSessionId(newSessionId);
     localStorage.setItem('langflow_current_session_id', newSessionId);
-    await loadSessionMessages(newSessionId);
+    await loadsessionMessages(newSessionId);
     
     // Check if this session already has feedback
     const existingFeedback = await getFeedbackBySession(newSessionId);
@@ -192,6 +197,8 @@ export const ChatInterface = () => {
         if (dbReady && sessionId) {
           try {
             await saveChatRecord(currentMessage, apiResponse, sessionId);
+            // Mark this session as belonging to this browser
+            saveBrowserSession(sessionId);
             console.log('Chat record saved to database');
           } catch (error) {
             console.error('Error saving chat record:', error);
@@ -212,6 +219,8 @@ export const ChatInterface = () => {
         if (dbReady && sessionId) {
           try {
             await saveChatRecord(currentMessage, errorMessage.text, sessionId);
+            // Mark this session as belonging to this browser
+            saveBrowserSession(sessionId);
             console.log('Error chat record saved to database');
           } catch (dbError) {
             console.error('Error saving error chat record:', dbError);
@@ -256,15 +265,6 @@ export const ChatInterface = () => {
             </h1>
             <div className="flex items-center gap-2">
               <ThemeToggle />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={async () => {
-                  await supabase.auth.signOut();
-                }}
-              >
-                Sign Out
-              </Button>
             </div>
           </header>
 
