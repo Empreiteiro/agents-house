@@ -9,6 +9,7 @@ import {
   SidebarProvider
 } from "@/components/ui/sidebar";
 import { useDatabase } from '@/hooks/useDatabase';
+import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import ReactMarkdown from 'react-markdown';
@@ -118,55 +119,24 @@ export const ChatInterface = () => {
   };
 
   const callLangflowAPI = async (inputValue: string): Promise<string> => {
-    // Directly using the API credentials since env variables aren't supported in Lovable frontend
-    const apiKey = 'sk-iwVXkY761kLFGFMCh9nIlbVBk98333POdx8YK3r8QQw';
-    const baseUrl = 'http://34.121.141.105:7860/api/v1/run/69ae945f-c301-4b2d-85ac-a3600e940f58?stream=false';
-    
-    console.log('🔧 API Configuration:', {
-      apiKey: apiKey ? 'SET' : 'NOT SET',
-      baseUrl,
-      sessionId
-    });
-    
-    if (!apiKey) {
-      throw new Error('API key not configured.');
-    }
-    
-    if (!baseUrl) {
-      throw new Error('Langflow URL not configured.');
-    }
-
-    const payload = {
-      output_type: "chat",
-      input_type: "chat",
-      input_value: inputValue,
-      session_id: sessionId
-    };
-
-    const headers = {
-      "x-api-key": apiKey,
-      "Content-Type": "application/json"
-    };
-
-    console.log('📤 Sending request:', { baseUrl, payload, headers });
+    console.log('🔧 Calling secure Langflow API via Edge Function');
     
     try {
-      const response = await fetch(baseUrl, {
-        method: "POST",
-        headers: headers,
-        body: JSON.stringify(payload)
+      const { data, error } = await supabase.functions.invoke('langflow-chat', {
+        body: {
+          message: inputValue,
+          sessionId: sessionId
+        }
       });
-      
-      console.log('📥 Response status:', response.status, response.statusText);
 
-      if (!response.ok) {
-        throw new Error(`API request failed with status ${response.status}`);
+      if (error) {
+        console.error('❌ Edge Function error:', error);
+        throw new Error(`Edge Function error: ${error.message}`);
       }
 
-      const data = await response.json();
+      console.log('📥 Edge Function response:', data);
       
       // Extract the response text from the Langflow API response
-      // The structure might vary, so we'll handle different possible formats
       if (data.outputs && data.outputs[0] && data.outputs[0].outputs && data.outputs[0].outputs[0]) {
         return data.outputs[0].outputs[0].messages[0].message || data.outputs[0].outputs[0].results?.message?.text || "No response from API";
       } else if (data.message) {
@@ -177,12 +147,7 @@ export const ChatInterface = () => {
         return JSON.stringify(data);
       }
     } catch (error) {
-      console.error("❌ Error calling Langflow API:", error);
-      console.error("❌ Error details:", {
-        message: error instanceof Error ? error.message : 'Unknown error',
-        stack: error instanceof Error ? error.stack : undefined,
-        name: error instanceof Error ? error.name : undefined
-      });
+      console.error("❌ Error calling secure Langflow API:", error);
       throw error;
     }
   };
