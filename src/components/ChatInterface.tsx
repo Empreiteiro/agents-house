@@ -118,8 +118,9 @@ export const ChatInterface = () => {
   };
 
   const callLangflowAPI = async (inputValue: string): Promise<string> => {
-    const apiKey = import.meta.env.SUPPORT_LANGFLOW_API_KEY;
-    const baseUrl = import.meta.env.SUPPORT_LANGFLOW_URL;
+    // Directly using the API credentials since env variables aren't supported in Lovable frontend
+    const apiKey = 'sk-iwVXkY761kLFGFMCh9nIlbVBk98333POdx8YK3r8QQw';
+    const baseUrl = 'http://34.121.141.105:7860/api/v1/run/69ae945f-c301-4b2d-85ac-a3600e940f58?stream=false';
     
     console.log('🔧 API Configuration:', {
       apiKey: apiKey ? 'SET' : 'NOT SET',
@@ -127,12 +128,12 @@ export const ChatInterface = () => {
       sessionId
     });
     
-    if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
-      throw new Error('API key not configured. Please set SUPPORT_LANGFLOW_API_KEY in your .env file.');
+    if (!apiKey) {
+      throw new Error('API key not configured.');
     }
     
     if (!baseUrl) {
-      throw new Error('Langflow URL not configured. Please set SUPPORT_LANGFLOW_URL in your .env file.');
+      throw new Error('Langflow URL not configured.');
     }
 
     const payload = {
