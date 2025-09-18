@@ -47,19 +47,19 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
     }
   }, [isReady, currentSessionId]);
 
-  const loadSessions = () => {
+  const loadSessions = async () => {
     try {
-      const sessionSummaries = getSessionSummaries();
+      const sessionSummaries = await getSessionSummaries();
       setSessions(sessionSummaries);
     } catch (error) {
       console.error('Error loading sessions:', error);
     }
   };
 
-  const handleDeleteSession = (sessionId: string) => {
+  const handleDeleteSession = async (sessionId: string) => {
     if (window.confirm('Are you sure you want to delete this conversation? This action cannot be undone.')) {
       try {
-        const success = clearSession(sessionId);
+        const success = await clearSession(sessionId);
         if (success) {
           setSessions(prev => prev.filter(s => s.session_id !== sessionId));
           
@@ -77,9 +77,9 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
     }
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
-      const jsonData = exportChatHistory();
+      const jsonData = await exportChatHistory();
       const blob = new Blob([jsonData], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

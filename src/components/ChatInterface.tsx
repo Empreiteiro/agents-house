@@ -45,28 +45,32 @@ export const ChatInterface = () => {
   // Generate or retrieve sessionId on component mount
   useEffect(() => {
     if (dbReady) {
-      // Try to get the most recent session or create a new one
-      const recentSessionId = getMostRecentSessionId();
-      let currentSessionId = localStorage.getItem('langflow_current_session_id');
+      const initializeSession = async () => {
+        // Try to get the most recent session or create a new one
+        const recentSessionId = await getMostRecentSessionId();
+        let currentSessionId = localStorage.getItem('langflow_current_session_id');
+        
+        if (!currentSessionId || (recentSessionId && currentSessionId !== recentSessionId)) {
+          // Use most recent session or create new one
+          currentSessionId = recentSessionId || uuidv4();
+          localStorage.setItem('langflow_current_session_id', currentSessionId);
+        }
+        
+        setSessionId(currentSessionId);
+        
+        // Load messages for this session
+        if (currentSessionId) {
+          await loadSessionMessages(currentSessionId);
+        }
+      };
       
-      if (!currentSessionId || (recentSessionId && currentSessionId !== recentSessionId)) {
-        // Use most recent session or create new one
-        currentSessionId = recentSessionId || uuidv4();
-        localStorage.setItem('langflow_current_session_id', currentSessionId);
-      }
-      
-      setSessionId(currentSessionId);
-      
-      // Load messages for this session
-      if (currentSessionId) {
-        loadSessionMessages(currentSessionId);
-      }
+      initializeSession();
     }
   }, [dbReady]);
 
-  const loadSessionMessages = (sessionId: string) => {
+  const loadSessionMessages = async (sessionId: string) => {
     try {
-      const chatHistory = getChatHistory(sessionId);
+      const chatHistory = await getChatHistory(sessionId);
       const loadedMessages: Message[] = chatHistory.map((record, index) => ([
         {
           id: `user-${record.id || index}`,
@@ -88,13 +92,13 @@ export const ChatInterface = () => {
     }
   };
 
-  const handleSessionSelect = (newSessionId: string) => {
+  const handleSessionSelect = async (newSessionId: string) => {
     setSessionId(newSessionId);
     localStorage.setItem('langflow_current_session_id', newSessionId);
-    loadSessionMessages(newSessionId);
+    await loadSessionMessages(newSessionId);
     
     // Check if this session already has feedback
-    const existingFeedback = getFeedbackBySession(newSessionId);
+    const existingFeedback = await getFeedbackBySession(newSessionId);
     setShowFeedback(existingFeedback.length === 0); // Show feedback only if none exists
   };
 
@@ -109,8 +113,11 @@ export const ChatInterface = () => {
   // Show feedback after some messages are exchanged and there's no loading
   useEffect(() => {
     if (messages.length >= 2 && !isLoading && sessionId) {
-      const existingFeedback = getFeedbackBySession(sessionId);
-      setShowFeedback(existingFeedback.length === 0);
+      const checkFeedback = async () => {
+        const existingFeedback = await getFeedbackBySession(sessionId);
+        setShowFeedback(existingFeedback.length === 0);
+      };
+      checkFeedback();
     }
   }, [messages.length, isLoading, sessionId]);
 

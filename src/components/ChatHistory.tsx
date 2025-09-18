@@ -7,7 +7,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 interface ChatRecord {
-  id?: number;
+  id?: string;
   timestamp: string;
   question: string;
   response: string;
@@ -30,10 +30,10 @@ export const ChatHistory = ({ isOpen, onClose }: ChatHistoryProps) => {
     }
   }, [isOpen, isReady]);
 
-  const loadHistory = () => {
+  const loadHistory = async () => {
     setIsLoading(true);
     try {
-      const records = getAllChatHistory();
+      const records = await getAllChatHistory();
       setHistory(records);
     } catch (error) {
       console.error('Error loading history:', error);
@@ -42,9 +42,9 @@ export const ChatHistory = ({ isOpen, onClose }: ChatHistoryProps) => {
     }
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
-      const jsonData = exportChatHistory();
+      const jsonData = await exportChatHistory();
       const blob = new Blob([jsonData], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -60,10 +60,10 @@ export const ChatHistory = ({ isOpen, onClose }: ChatHistoryProps) => {
     }
   };
 
-  const handleClear = () => {
+  const handleClear = async () => {
     if (window.confirm('Are you sure you want to clear all chat history? This action cannot be undone.')) {
       try {
-        const success = clearChatHistory();
+        const success = await clearChatHistory();
         if (success) {
           setHistory([]);
           alert('Chat history cleared successfully.');
