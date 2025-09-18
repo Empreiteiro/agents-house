@@ -21,6 +21,7 @@ export type Database = {
           feedback_text: string | null
           id: string
           session_id: string
+          user_id: string | null
         }
         Insert: {
           created_at?: string
@@ -28,6 +29,7 @@ export type Database = {
           feedback_text?: string | null
           id?: string
           session_id: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
@@ -35,6 +37,7 @@ export type Database = {
           feedback_text?: string | null
           id?: string
           session_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -46,6 +49,33 @@ export type Database = {
           },
         ]
       }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string | null
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       session_messages: {
         Row: {
           created_at: string
@@ -53,6 +83,7 @@ export type Database = {
           message: string
           session_id: string
           type: string
+          user_id: string | null
         }
         Insert: {
           created_at?: string
@@ -60,6 +91,7 @@ export type Database = {
           message: string
           session_id: string
           type: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
@@ -67,6 +99,7 @@ export type Database = {
           message?: string
           session_id?: string
           type?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -84,18 +117,21 @@ export type Database = {
           id: string
           session_id: string
           updated_at: string
+          user_id: string | null
         }
         Insert: {
           created_at?: string
           id?: string
           session_id: string
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
           id?: string
           session_id?: string
           updated_at?: string
+          user_id?: string | null
         }
         Relationships: []
       }

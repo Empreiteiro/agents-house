@@ -40,7 +40,7 @@ export const ChatInterface = () => {
   const [showFeedback, setShowFeedback] = useState(false);
   
   // Database hook
-  const { isReady: dbReady, saveChatRecord, getChatHistory, getMostRecentSessionId, getFeedbackBySession } = useDatabase();
+  const { isReady: dbReady, user, saveChatRecord, getChatHistory, getMostRecentSessionId, getFeedbackBySession } = useDatabase();
 
   // Generate or retrieve sessionId on component mount
   useEffect(() => {
@@ -250,10 +250,22 @@ export const ChatInterface = () => {
       <SidebarInset>
         <div className="flex h-screen flex-col">
           {/* Fixed Header */}
-          <header className="flex h-16 shrink-0 items-center justify-start px-4">
+          <header className="flex h-16 shrink-0 items-center justify-between px-4">
             <h1 className="text-sm font-medium text-muted-foreground">
               {sessionId ? `Session: ${sessionId}` : 'Langflow Support Agent'}
             </h1>
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  await supabase.auth.signOut();
+                }}
+              >
+                Sign Out
+              </Button>
+            </div>
           </header>
 
           {/* Scrollable Content Area */}

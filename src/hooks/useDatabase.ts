@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { User } from '@supabase/supabase-js';
 
 interface ChatRecord {
   id?: string;
@@ -26,39 +27,79 @@ interface Feedback {
 }
 
 export const useDatabase = () => {
-  const [isReady, setIsReady] = useState(true); // Supabase is always ready
+  const [isReady, setIsReady] = useState(false); 
+  const [user, setUser] = useState<User | null>(null);
 
-  // Ensure session exists in database
+  useEffect(() => {
+    // Get current user and listen for auth changes
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setUser(user);
+      setIsReady(true);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        setUser(session?.user ?? null);
+        setIsReady(true);
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  // Ensure session exists in database (now requires authentication)
   const ensureSession = async (sessionId: string): Promise<void> => {
+    if (!user) {
+      throw new Error('User must be authenticated');
+    }
+
     try {
       const { data: existingSession } = await supabase
         .from('sessions')
         .select('session_id')
         .eq('session_id', sessionId)
+        .eq('user_id', user.id)
         .single();
 
       if (!existingSession) {
         const { error } = await supabase
           .from('sessions')
-          .insert({ session_id: sessionId });
+          .insert({ 
+            session_id: sessionId,
+            user_id: user.id
+          });
 
         if (error) {
           console.error('Error creating session:', error);
+          throw error;
         }
       }
-    } catch (error) {
-      // Session doesn't exist, create it
-      const { error: insertError } = await supabase
-        .from('sessions')
-        .insert({ session_id: sessionId });
+    } catch (error: any) {
+      if (error.code === 'PGRST116') {
+        // Session doesn't exist, create it
+        const { error: insertError } = await supabase
+          .from('sessions')
+          .insert({ 
+            session_id: sessionId,
+            user_id: user.id
+          });
 
-      if (insertError) {
-        console.error('Error creating session:', insertError);
+        if (insertError) {
+          console.error('Error creating session:', insertError);
+          throw insertError;
+        }
+      } else {
+        throw error;
       }
     }
   };
 
   const saveChatRecord = async (question: string, response: string, sessionId: string): Promise<boolean> => {
+    if (!user) {
+      console.error('User must be authenticated to save chat records');
+      return false;
+    }
+
     try {
       // Ensure session exists
       await ensureSession(sessionId);
@@ -69,7 +110,8 @@ export const useDatabase = () => {
         .insert({
           session_id: sessionId,
           message: question,
-          type: 'user'
+          type: 'user',
+          user_id: user.id
         });
 
       if (userError) {
@@ -83,12 +125,24 @@ export const useDatabase = () => {
         .insert({
           session_id: sessionId,
           message: response,
-          type: 'agent'
+          type: 'agent',
+          user_id: user.id
         });
 
       if (agentError) {
         console.error('Error saving agent message:', agentError);
         return false;
+      }
+
+      // Update session timestamp
+      const { error: updateError } = await supabase
+        .from('sessions')
+        .update({ updated_at: new Date().toISOString() })
+        .eq('session_id', sessionId)
+        .eq('user_id', user.id);
+
+      if (updateError) {
+        console.error('Error updating session timestamp:', updateError);
       }
 
       return true;
@@ -99,11 +153,16 @@ export const useDatabase = () => {
   };
 
   const getChatHistory = async (sessionId: string): Promise<ChatRecord[]> => {
+    if (!user) {
+      return [];
+    }
+
     try {
       const { data: messages, error } = await supabase
         .from('session_messages')
         .select('*')
         .eq('session_id', sessionId)
+        .eq('user_id', user.id)
         .order('created_at', { ascending: true });
 
       if (error) {
@@ -138,10 +197,15 @@ export const useDatabase = () => {
   };
 
   const getAllChatHistory = async (): Promise<ChatRecord[]> => {
+    if (!user) {
+      return [];
+    }
+
     try {
       const { data: messages, error } = await supabase
         .from('session_messages')
         .select('*')
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -188,6 +252,10 @@ export const useDatabase = () => {
   };
 
   const getSessionSummaries = async (): Promise<SessionSummary[]> => {
+    if (!user) {
+      return [];
+    }
+
     try {
       const { data: sessions, error } = await supabase
         .from('sessions')
@@ -201,6 +269,7 @@ export const useDatabase = () => {
             created_at
           )
         `)
+        .eq('user_id', user.id)
         .order('updated_at', { ascending: false });
 
       if (error) {
@@ -232,21 +301,25 @@ export const useDatabase = () => {
   };
 
   const clearChatHistory = async (): Promise<boolean> => {
+    if (!user) {
+      return false;
+    }
+
     try {
       const { error: messagesError } = await supabase
         .from('session_messages')
         .delete()
-        .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all
+        .eq('user_id', user.id);
 
       const { error: feedbacksError } = await supabase
         .from('feedbacks')
         .delete()
-        .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all
+        .eq('user_id', user.id);
 
       const { error: sessionsError } = await supabase
         .from('sessions')
         .delete()
-        .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all
+        .eq('user_id', user.id);
 
       if (messagesError || feedbacksError || sessionsError) {
         console.error('Error clearing data:', { messagesError, feedbacksError, sessionsError });
@@ -261,11 +334,16 @@ export const useDatabase = () => {
   };
 
   const clearSession = async (sessionId: string): Promise<boolean> => {
+    if (!user) {
+      return false;
+    }
+
     try {
       const { error } = await supabase
         .from('sessions')
         .delete()
-        .eq('session_id', sessionId);
+        .eq('session_id', sessionId)
+        .eq('user_id', user.id);
 
       if (error) {
         console.error('Error clearing session:', error);
@@ -290,6 +368,11 @@ export const useDatabase = () => {
   };
 
   const saveFeedback = async (sessionId: string, rating: number, feedbackText: string): Promise<boolean> => {
+    if (!user) {
+      console.error('User must be authenticated to save feedback');
+      return false;
+    }
+
     try {
       // Ensure session exists
       await ensureSession(sessionId);
@@ -299,7 +382,8 @@ export const useDatabase = () => {
         .insert({
           session_id: sessionId,
           feedback_rate: rating,
-          feedback_text: feedbackText
+          feedback_text: feedbackText,
+          user_id: user.id
         });
 
       if (error) {
@@ -315,11 +399,16 @@ export const useDatabase = () => {
   };
 
   const getFeedbackBySession = async (sessionId: string): Promise<Feedback[]> => {
+    if (!user) {
+      return [];
+    }
+
     try {
       const { data: feedbacks, error } = await supabase
         .from('feedbacks')
         .select('*')
         .eq('session_id', sessionId)
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -341,10 +430,15 @@ export const useDatabase = () => {
   };
 
   const getAllFeedbacks = async (): Promise<Feedback[]> => {
+    if (!user) {
+      return [];
+    }
+
     try {
       const { data: feedbacks, error } = await supabase
         .from('feedbacks')
         .select('*')
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -376,10 +470,9 @@ export const useDatabase = () => {
     };
   };
 
-
-
   return {
     isReady,
+    user,
     saveChatRecord,
     getChatHistory,
     getAllChatHistory,
@@ -393,4 +486,4 @@ export const useDatabase = () => {
     getAllFeedbacks,
     exportAllData
   };
-}; 
+};
