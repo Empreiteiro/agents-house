@@ -211,9 +211,9 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
 
       </SidebarContent>
 
-      <SidebarFooter>
-        <div className="w-full h-px bg-border"></div>
-        <div className="flex flex-col gap-8 px-2 py-3">
+      <SidebarFooter className="relative">
+        <div className="absolute top-0 left-0 right-0 h-px bg-border"></div>
+        <div className="flex flex-col gap-8 px-2 py-3 pt-6">
           <div className="mx-3">
             <ThemeToggle />
           </div>
