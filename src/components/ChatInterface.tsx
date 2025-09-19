@@ -1,6 +1,7 @@
 import { ChatSidebar } from '@/components/ChatSidebar';
 import { ExampleCard } from "@/components/ExampleCard";
 import { FeedbackForm } from "@/components/FeedbackForm";
+import { SuggestionsDropdown } from "@/components/SuggestionsDropdown";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +10,7 @@ import {
   SidebarProvider
 } from "@/components/ui/sidebar";
 import { useDatabase } from '@/hooks/useDatabase';
+import { useSuggestions } from '@/hooks/useSuggestions';
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -38,9 +40,13 @@ export const ChatInterface = () => {
   const [sessionId, setSessionId] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
   
   // Database hook
   const { isReady: dbReady, saveChatRecord, getChatHistory, getMostRecentSessionId, getFeedbackBySession, saveBrowserSession } = useDatabase();
+  
+  // Suggestions hook
+  const { suggestions } = useSuggestions(message, sessionId);
 
   // Generate or retrieve sessionId on component mount
   useEffect(() => {
@@ -234,13 +240,24 @@ export const ChatInterface = () => {
 
   const handleExampleClick = (question: string) => {
     setMessage(question);
+    setShowSuggestions(false);
+  };
+
+  const handleSuggestionSelect = (suggestion: string) => {
+    setMessage(suggestion);
+    setShowSuggestions(false);
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !showSuggestions) {
       e.preventDefault();
       handleSend();
     }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setMessage(e.target.value);
+    setShowSuggestions(e.target.value.trim().length >= 2 && suggestions.length > 0);
   };
 
   return (
@@ -398,14 +415,23 @@ export const ChatInterface = () => {
           <div className="shrink-0 bg-background px-4 py-4">
             <div className="max-w-4xl mx-auto">
               <div className="relative flex items-center bg-chat-input border border-chat-input-border rounded-lg p-3">
-                <Input
-                  placeholder="Send a message..."
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  onKeyPress={handleKeyPress}
-                  disabled={isLoading}
-                  className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-base"
-                />
+                <SuggestionsDropdown
+                  suggestions={suggestions}
+                  isOpen={showSuggestions}
+                  onSelect={handleSuggestionSelect}
+                  onClose={() => setShowSuggestions(false)}
+                >
+                  <Input
+                    placeholder="Send a message..."
+                    value={message}
+                    onChange={handleInputChange}
+                    onKeyPress={handleKeyPress}
+                    onFocus={() => setShowSuggestions(message.trim().length >= 2 && suggestions.length > 0)}
+                    onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+                    disabled={isLoading}
+                    className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-base"
+                  />
+                </SuggestionsDropdown>
                 <div className="flex items-center ml-2">
                   <Button 
                     onClick={handleSend}
