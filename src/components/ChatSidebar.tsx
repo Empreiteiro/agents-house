@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { ChatHistory } from "@/components/ChatHistory";
 import { Separator } from "@/components/ui/separator";
 import {
   DropdownMenu,
@@ -20,7 +21,7 @@ import {
   SidebarMenuItem
 } from "@/components/ui/sidebar";
 import { useDatabase } from '@/hooks/useDatabase';
-import { Download, MessageCircle, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
+import { Download, MessageCircle, MoreHorizontal, Plus, Trash2, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 
@@ -41,6 +42,7 @@ interface ChatSidebarProps {
 export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }: ChatSidebarProps) => {
   const { getSessionSummaries, clearSession, exportChatHistory, isReady } = useDatabase();
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
     if (isReady) {
@@ -142,6 +144,15 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
                 variant="ghost"
                 size="icon"
                 className="h-5 w-5"
+                onClick={() => setShowHistory(true)}
+                title="Search chat history"
+              >
+                <Search className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-5 w-5"
                 onClick={handleExport}
                 disabled={sessions.length === 0}
                 title="Export chat history"
@@ -232,6 +243,12 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
           </div>
         </div>
       </SidebarFooter>
+
+      {/* Chat History Modal */}
+      <ChatHistory 
+        isOpen={showHistory} 
+        onClose={() => setShowHistory(false)} 
+      />
     </Sidebar>
   );
-}; 
+};

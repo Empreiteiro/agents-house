@@ -1,6 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SearchBar } from "@/components/SearchBar";
 import { useDatabase } from '@/hooks/useDatabase';
+import { useHistorySearch } from '@/hooks/useHistorySearch';
 import { Download, History, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
@@ -20,13 +22,30 @@ interface ChatHistoryProps {
 }
 
 export const ChatHistory = ({ isOpen, onClose }: ChatHistoryProps) => {
-  const { getAllChatHistory, clearChatHistory, exportChatHistory, isReady } = useDatabase();
+  const { getAllChatHistory, clearChatHistory, exportChatHistory, isReady, getSessionSummaries } = useDatabase();
   const [history, setHistory] = useState<ChatRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  
+  // Search functionality
+  const {
+    searchQuery,
+    setSearchQuery,
+    searchResults,
+    filters,
+    setFilters,
+    options,
+    setOptions,
+    highlightText,
+    getSearchStats,
+    clearSearch,
+  } = useHistorySearch(history);
+
+  const [availableSessions, setAvailableSessions] = useState<Array<{ session_id: string; last_question: string }>>([]);
 
   useEffect(() => {
     if (isOpen && isReady) {
       loadHistory();
+      loadAvailableSessions();
     }
   }, [isOpen, isReady]);
 
@@ -42,9 +61,23 @@ export const ChatHistory = ({ isOpen, onClose }: ChatHistoryProps) => {
     }
   };
 
+  const loadAvailableSessions = async () => {
+    try {
+      const sessions = await getSessionSummaries();
+      setAvailableSessions(sessions.map(s => ({
+        session_id: s.session_id,
+        last_question: s.last_question
+      })));
+    } catch (error) {
+      console.error('Error loading sessions:', error);
+    }
+  };
+
   const handleExport = async () => {
     try {
-      const jsonData = await exportChatHistory();
+      // Export filtered results if search is active, otherwise export all
+      const dataToExport = getSearchStats.hasFilters ? searchResults : history;
+      const jsonData = JSON.stringify(dataToExport, null, 2);
       const blob = new Blob([jsonData], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -126,6 +159,21 @@ export const ChatHistory = ({ isOpen, onClose }: ChatHistoryProps) => {
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-6">
+          {/* Search Bar */}
+          <div className="mb-6">
+            <SearchBar
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              filters={filters}
+              onFiltersChange={setFilters}
+              options={options}
+              onOptionsChange={setOptions}
+              stats={getSearchStats}
+              onClearSearch={clearSearch}
+              availableSessions={availableSessions}
+            />
+          </div>
+
           {isLoading ? (
             <div className="flex items-center justify-center py-8">
               <div className="text-muted-foreground">Loading history...</div>
@@ -138,9 +186,17 @@ export const ChatHistory = ({ isOpen, onClose }: ChatHistoryProps) => {
                 <p className="text-sm mt-2">Start a conversation to see your history here.</p>
               </div>
             </div>
+          ) : searchResults.length === 0 && getSearchStats.hasFilters ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="text-center text-muted-foreground">
+                <History className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <p>No matching results found.</p>
+                <p className="text-sm mt-2">Try adjusting your search query or filters.</p>
+              </div>
+            </div>
           ) : (
             <div className="space-y-6">
-              {history.map((record, index) => (
+              {searchResults.map((record, index) => (
                 <Card key={record.id || index} className="p-4">
                   <div className="space-y-4">
                     {/* Metadata */}
@@ -153,7 +209,12 @@ export const ChatHistory = ({ isOpen, onClose }: ChatHistoryProps) => {
                     <div>
                       <div className="flex justify-end">
                         <div className="bg-primary text-primary-foreground px-4 py-2 rounded-lg max-w-[80%]">
-                          <p className="whitespace-pre-wrap">{record.question}</p>
+                          <div 
+                            className="whitespace-pre-wrap"
+                            dangerouslySetInnerHTML={{ 
+                              __html: highlightText(record.question, searchQuery) 
+                            }}
+                          />
                         </div>
                       </div>
                     </div>
@@ -163,23 +224,31 @@ export const ChatHistory = ({ isOpen, onClose }: ChatHistoryProps) => {
                       <div className="flex justify-start">
                         <div className="bg-muted text-muted-foreground px-4 py-2 rounded-lg max-w-[80%]">
                           <div className="markdown-content">
-                            <ReactMarkdown 
-                              remarkPlugins={[remarkGfm]}
-                              components={{
-                                a: ({ href, children, ...props }) => (
-                                  <a 
-                                    href={href} 
-                                    target="_blank" 
-                                    rel="noopener noreferrer" 
-                                    {...props}
-                                  >
-                                    {children}
-                                  </a>
-                                )
-                              }}
-                            >
-                              {record.response}
-                            </ReactMarkdown>
+                            {searchQuery.trim() ? (
+                              <div 
+                                dangerouslySetInnerHTML={{ 
+                                  __html: highlightText(record.response, searchQuery) 
+                                }}
+                              />
+                            ) : (
+                              <ReactMarkdown 
+                                remarkPlugins={[remarkGfm]}
+                                components={{
+                                  a: ({ href, children, ...props }) => (
+                                    <a 
+                                      href={href} 
+                                      target="_blank" 
+                                      rel="noopener noreferrer" 
+                                      {...props}
+                                    >
+                                      {children}
+                                    </a>
+                                  )
+                                }}
+                              >
+                                {record.response}
+                              </ReactMarkdown>
+                            )}
                           </div>
                         </div>
                       </div>
