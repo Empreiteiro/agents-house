@@ -1,7 +1,6 @@
 import { ChatSidebar } from '@/components/ChatSidebar';
 import { ExampleCard } from "@/components/ExampleCard";
 import { FeedbackForm } from "@/components/FeedbackForm";
-import { SettingsDialog } from "@/components/SettingsDialog";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -134,17 +133,11 @@ export const ChatInterface = () => {
   const callLangflowAPI = async (inputValue: string): Promise<string> => {
     console.log('🔧 Calling secure Langflow API via Edge Function');
     
-    // Get URL and API Key from localStorage
-    const langflowUrl = localStorage.getItem('langflow_url');
-    const langflowApiKey = localStorage.getItem('langflow_api_key');
-    
     try {
       const { data, error } = await supabase.functions.invoke('langflow-chat', {
         body: {
           message: inputValue,
-          sessionId: sessionId,
-          langflowUrl: langflowUrl,
-          langflowApiKey: langflowApiKey
+          sessionId: sessionId
         }
       });
 
@@ -267,8 +260,6 @@ export const ChatInterface = () => {
         <div className="flex h-screen flex-col">
           {/* Fixed Header */}
           <header className="flex h-16 shrink-0 items-center justify-between px-4">
-            <div></div>
-            <SettingsDialog />
           </header>
 
           {/* Scrollable Content Area */}

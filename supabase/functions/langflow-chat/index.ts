@@ -13,22 +13,26 @@ serve(async (req) => {
   }
 
   try {
-    const { message, sessionId, langflowUrl, langflowApiKey } = await req.json();
+    const { message, sessionId } = await req.json();
     
     console.log('Langflow chat request:', { message, sessionId });
 
-    // Use provided URL and API Key, fallback to environment variables
-    const finalApiKey = langflowApiKey || Deno.env.get('LANGFLOW_API_KEY');
-    const finalUrl = langflowUrl || "http://34.121.141.105:7860/api/v1/run/69ae945f-c301-4b2d-85ac-a3600e940f58?stream=false";
+    const langflowApiKey = Deno.env.get('LANGFLOW_API_KEY');
+    const langflowUrl = Deno.env.get('LANGFLOW_URL');
     
-    if (!finalApiKey) {
-      console.error('LANGFLOW_API_KEY not found');
+    if (!langflowApiKey) {
+      console.error('LANGFLOW_API_KEY not found in environment');
       throw new Error('Langflow API key not configured');
+    }
+
+    if (!langflowUrl) {
+      console.error('LANGFLOW_URL not found in environment');
+      throw new Error('Langflow URL not configured');
     }
 
     console.log('Making request to Langflow API...');
     
-    const response = await fetch(`${finalUrl}${finalUrl.includes('?') ? '&' : '?'}x-api-key=${finalApiKey}`, {
+    const response = await fetch(`${langflowUrl}${langflowUrl.includes('?') ? '&' : '?'}x-api-key=${langflowApiKey}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
