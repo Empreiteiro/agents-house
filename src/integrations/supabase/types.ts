@@ -21,7 +21,7 @@ export type Database = {
           feedback_text: string | null
           id: string
           session_id: string
-          user_id: string | null
+          user_id: string
         }
         Insert: {
           created_at?: string
@@ -29,7 +29,7 @@ export type Database = {
           feedback_text?: string | null
           id?: string
           session_id: string
-          user_id?: string | null
+          user_id: string
         }
         Update: {
           created_at?: string
@@ -37,7 +37,7 @@ export type Database = {
           feedback_text?: string | null
           id?: string
           session_id?: string
-          user_id?: string | null
+          user_id?: string
         }
         Relationships: [
           {
@@ -83,7 +83,7 @@ export type Database = {
           message: string
           session_id: string
           type: string
-          user_id: string | null
+          user_id: string
         }
         Insert: {
           created_at?: string
@@ -91,7 +91,7 @@ export type Database = {
           message: string
           session_id: string
           type: string
-          user_id?: string | null
+          user_id: string
         }
         Update: {
           created_at?: string
@@ -99,7 +99,7 @@ export type Database = {
           message?: string
           session_id?: string
           type?: string
-          user_id?: string | null
+          user_id?: string
         }
         Relationships: [
           {
@@ -117,21 +117,21 @@ export type Database = {
           id: string
           session_id: string
           updated_at: string
-          user_id: string | null
+          user_id: string
         }
         Insert: {
           created_at?: string
           id?: string
           session_id: string
           updated_at?: string
-          user_id?: string | null
+          user_id: string
         }
         Update: {
           created_at?: string
           id?: string
           session_id?: string
           updated_at?: string
-          user_id?: string | null
+          user_id?: string
         }
         Relationships: []
       }

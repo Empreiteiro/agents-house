@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { User } from '@supabase/supabase-js';
 
 interface ChatRecord {
   id?: string;
@@ -26,17 +27,70 @@ interface Feedback {
 }
 
 export const useDatabase = () => {
-  const [isReady, setIsReady] = useState(true); // Always ready for anonymous usage
+  const [isReady, setIsReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
   const [browserSessionId, setBrowserSessionId] = useState<string | null>(null);
 
   useEffect(() => {
-    // Generate or retrieve browser-specific session identifier
-    let browserId = localStorage.getItem('langflow_browser_id');
-    if (!browserId) {
-      browserId = crypto.randomUUID();
-      localStorage.setItem('langflow_browser_id', browserId);
-    }
-    setBrowserSessionId(browserId);
+    let mounted = true;
+    
+    const initializeAuth = async () => {
+      try {
+        // Check for existing session first
+        const { data: { session } } = await supabase.auth.getSession();
+        
+        if (session?.user) {
+          if (mounted) {
+            setUser(session.user);
+            setIsReady(true);
+          }
+        } else {
+          // Sign in anonymously if no session exists
+          const { data, error } = await supabase.auth.signInAnonymously();
+          
+          if (error) {
+            console.error('Error signing in anonymously:', error);
+            // Fallback to browser session approach
+            let browserId = localStorage.getItem('langflow_browser_id');
+            if (!browserId) {
+              browserId = crypto.randomUUID();
+              localStorage.setItem('langflow_browser_id', browserId);
+            }
+            if (mounted) {
+              setBrowserSessionId(browserId);
+              setIsReady(true);
+            }
+          } else if (mounted) {
+            setUser(data.user);
+            setIsReady(true);
+          }
+        }
+      } catch (error) {
+        console.error('Error initializing auth:', error);
+        if (mounted) {
+          setIsReady(true);
+        }
+      }
+    };
+
+    // Set up auth state listener
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        if (mounted) {
+          setUser(session?.user ?? null);
+          if (session?.user || event === 'SIGNED_OUT') {
+            setIsReady(true);
+          }
+        }
+      }
+    );
+
+    initializeAuth();
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   // Get sessions that belong to this browser only (using localStorage)
@@ -54,21 +108,26 @@ export const useDatabase = () => {
     }
   };
 
-  // Ensure session exists in database (now works without authentication)
+  // Ensure session exists in database with proper user authentication
   const ensureSession = async (sessionId: string): Promise<void> => {
+    if (!user?.id) {
+      throw new Error('User not authenticated');
+    }
+
     try {
       const { data: existingSession } = await supabase
         .from('sessions')
         .select('session_id')
         .eq('session_id', sessionId)
-        .single();
+        .eq('user_id', user.id)
+        .maybeSingle();
 
       if (!existingSession) {
         const { error } = await supabase
           .from('sessions')
           .insert({ 
             session_id: sessionId,
-            user_id: null // No authentication required
+            user_id: user.id
           });
 
         if (error) {
@@ -83,7 +142,7 @@ export const useDatabase = () => {
           .from('sessions')
           .insert({ 
             session_id: sessionId,
-            user_id: null // No authentication required
+            user_id: user.id
           });
 
         if (insertError) {
@@ -97,6 +156,11 @@ export const useDatabase = () => {
   };
 
   const saveChatRecord = async (question: string, response: string, sessionId: string): Promise<boolean> => {
+    if (!user?.id) {
+      console.error('Cannot save chat record: user not authenticated');
+      return false;
+    }
+
     try {
       // Ensure session exists
       await ensureSession(sessionId);
@@ -108,7 +172,7 @@ export const useDatabase = () => {
           session_id: sessionId,
           message: question,
           type: 'user',
-          user_id: null // No authentication required
+          user_id: user.id
         });
 
       if (userError) {
@@ -123,7 +187,7 @@ export const useDatabase = () => {
           session_id: sessionId,
           message: response,
           type: 'agent',
-          user_id: null // No authentication required
+          user_id: user.id
         });
 
       if (agentError) {
@@ -135,11 +199,15 @@ export const useDatabase = () => {
       const { error: updateError } = await supabase
         .from('sessions')
         .update({ updated_at: new Date().toISOString() })
-        .eq('session_id', sessionId);
+        .eq('session_id', sessionId)
+        .eq('user_id', user.id);
 
       if (updateError) {
         console.error('Error updating session timestamp:', updateError);
       }
+
+      // Save session ID to browser storage as backup
+      saveBrowserSession(sessionId);
 
       return true;
     } catch (error) {
@@ -149,10 +217,8 @@ export const useDatabase = () => {
   };
 
   const getChatHistory = async (sessionId: string): Promise<ChatRecord[]> => {
-    // Check if this session belongs to this browser
-    const browserSessions = getBrowserSessions();
-    if (!browserSessions.includes(sessionId)) {
-      return []; // Don't show sessions from other browsers
+    if (!user?.id) {
+      return [];
     }
 
     try {
@@ -160,6 +226,7 @@ export const useDatabase = () => {
         .from('session_messages')
         .select('*')
         .eq('session_id', sessionId)
+        .eq('user_id', user.id)
         .order('created_at', { ascending: true });
 
       if (error) {
@@ -194,8 +261,7 @@ export const useDatabase = () => {
   };
 
   const getAllChatHistory = async (): Promise<ChatRecord[]> => {
-    const browserSessions = getBrowserSessions();
-    if (browserSessions.length === 0) {
+    if (!user?.id) {
       return [];
     }
 
@@ -203,7 +269,7 @@ export const useDatabase = () => {
       const { data: messages, error } = await supabase
         .from('session_messages')
         .select('*')
-        .in('session_id', browserSessions)
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -250,9 +316,7 @@ export const useDatabase = () => {
   };
 
   const getSessionSummaries = async (): Promise<SessionSummary[]> => {
-    // Only show sessions that belong to this browser
-    const browserSessions = getBrowserSessions();
-    if (browserSessions.length === 0) {
+    if (!user?.id) {
       return [];
     }
 
@@ -269,7 +333,7 @@ export const useDatabase = () => {
             created_at
           )
         `)
-        .in('session_id', browserSessions)
+        .eq('user_id', user.id)
         .order('updated_at', { ascending: false });
 
       if (error) {
@@ -301,8 +365,7 @@ export const useDatabase = () => {
   };
 
   const clearChatHistory = async (): Promise<boolean> => {
-    const browserSessions = getBrowserSessions();
-    if (browserSessions.length === 0) {
+    if (!user?.id) {
       return false;
     }
 
@@ -310,17 +373,17 @@ export const useDatabase = () => {
       const { error: messagesError } = await supabase
         .from('session_messages')
         .delete()
-        .in('session_id', browserSessions);
+        .eq('user_id', user.id);
 
       const { error: feedbacksError } = await supabase
         .from('feedbacks')
         .delete()
-        .in('session_id', browserSessions);
+        .eq('user_id', user.id);
 
       const { error: sessionsError } = await supabase
         .from('sessions')
         .delete()
-        .in('session_id', browserSessions);
+        .eq('user_id', user.id);
 
       if (messagesError || feedbacksError || sessionsError) {
         console.error('Error clearing data:', { messagesError, feedbacksError, sessionsError });
@@ -338,11 +401,16 @@ export const useDatabase = () => {
   };
 
   const clearSession = async (sessionId: string): Promise<boolean> => {
+    if (!user?.id) {
+      return false;
+    }
+
     try {
       const { error } = await supabase
         .from('sessions')
         .delete()
-        .eq('session_id', sessionId);
+        .eq('session_id', sessionId)
+        .eq('user_id', user.id);
 
       if (error) {
         console.error('Error clearing session:', error);
@@ -372,6 +440,11 @@ export const useDatabase = () => {
   };
 
   const saveFeedback = async (sessionId: string, rating: number, feedbackText: string): Promise<boolean> => {
+    if (!user?.id) {
+      console.error('Cannot save feedback: user not authenticated');
+      return false;
+    }
+
     try {
       // Ensure session exists
       await ensureSession(sessionId);
@@ -382,7 +455,7 @@ export const useDatabase = () => {
           session_id: sessionId,
           feedback_rate: rating,
           feedback_text: feedbackText,
-          user_id: null // No authentication required
+          user_id: user.id
         });
 
       if (error) {
@@ -398,10 +471,8 @@ export const useDatabase = () => {
   };
 
   const getFeedbackBySession = async (sessionId: string): Promise<Feedback[]> => {
-    // Check if this session belongs to this browser
-    const browserSessions = getBrowserSessions();
-    if (!browserSessions.includes(sessionId)) {
-      return []; // Don't show feedback from other browsers
+    if (!user?.id) {
+      return [];
     }
 
     try {
@@ -409,6 +480,7 @@ export const useDatabase = () => {
         .from('feedbacks')
         .select('*')
         .eq('session_id', sessionId)
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -431,6 +503,7 @@ export const useDatabase = () => {
 
   return {
     isReady,
+    user,
     browserSessionId,
     saveChatRecord,
     getChatHistory,
