@@ -36,37 +36,98 @@ export const useDatabase = () => {
     
     const initializeAuth = async () => {
       try {
+        console.log('🔐 Initializing authentication...');
+        
         // Check for existing session first
         const { data: { session } } = await supabase.auth.getSession();
+        console.log('📱 Existing session:', session?.user ? 'Found' : 'Not found');
         
         if (session?.user) {
           if (mounted) {
+            console.log('✅ Using existing user:', session.user.id);
             setUser(session.user);
             setIsReady(true);
           }
         } else {
-          // Sign in anonymously if no session exists
-          const { data, error } = await supabase.auth.signInAnonymously();
+          // Try anonymous auth first, then fallback to temp user
+          console.log('🔄 Attempting anonymous sign-in...');
           
-          if (error) {
-            console.error('Error signing in anonymously:', error);
-            // Fallback to browser session approach
-            let browserId = localStorage.getItem('langflow_browser_id');
-            if (!browserId) {
-              browserId = crypto.randomUUID();
-              localStorage.setItem('langflow_browser_id', browserId);
-            }
-            if (mounted) {
-              setBrowserSessionId(browserId);
+          try {
+            const { data, error } = await supabase.auth.signInAnonymously();
+            
+            if (error && error.message.includes('Anonymous sign-ins are disabled')) {
+              console.log('⚠️ Anonymous auth disabled, creating temporary user...');
+              await createTempUser(mounted);
+            } else if (error) {
+              console.error('❌ Anonymous auth error:', error);
+              await createTempUser(mounted);
+            } else if (mounted && data.user) {
+              console.log('✅ Anonymous user created:', data.user.id);
+              setUser(data.user);
               setIsReady(true);
             }
-          } else if (mounted) {
-            setUser(data.user);
-            setIsReady(true);
+          } catch (authError) {
+            console.error('❌ Auth attempt failed:', authError);
+            await createTempUser(mounted);
           }
         }
       } catch (error) {
-        console.error('Error initializing auth:', error);
+        console.error('❌ Error initializing auth:', error);
+        if (mounted) {
+          setIsReady(true);
+        }
+      }
+    };
+
+    const createTempUser = async (mounted: boolean) => {
+      // Check if we have a stored temp user
+      const storedUser = localStorage.getItem('langflow_temp_user');
+      
+      if (storedUser) {
+        try {
+          const { email, password } = JSON.parse(storedUser);
+          console.log('🔄 Attempting to sign in existing temp user...');
+          
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email,
+            password
+          });
+          
+          if (!error && data.user && mounted) {
+            console.log('✅ Temp user signed in:', data.user.id);
+            setUser(data.user);
+            setIsReady(true);
+            return;
+          }
+        } catch (e) {
+          console.log('🗑️ Clearing invalid stored user');
+          localStorage.removeItem('langflow_temp_user');
+        }
+      }
+      
+      // Create new temp user
+      const tempUser = {
+        email: `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}@temp.langflow`,
+        password: crypto.randomUUID()
+      };
+      
+      console.log('🔄 Creating new temp user:', tempUser.email);
+      
+      const { data, error } = await supabase.auth.signUp({
+        email: tempUser.email,
+        password: tempUser.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/`
+        }
+      });
+      
+      if (!error && data.user && mounted) {
+        console.log('✅ Temp user created:', data.user.id);
+        localStorage.setItem('langflow_temp_user', JSON.stringify(tempUser));
+        setUser(data.user);
+        setIsReady(true);
+      } else {
+        console.error('❌ Failed to create temp user:', error);
         if (mounted) {
           setIsReady(true);
         }
@@ -76,6 +137,7 @@ export const useDatabase = () => {
     // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        console.log('🔄 Auth state change:', event, session?.user ? `User: ${session.user.id}` : 'No user');
         if (mounted) {
           setUser(session?.user ?? null);
           if (session?.user || event === 'SIGNED_OUT') {
@@ -156,13 +218,16 @@ export const useDatabase = () => {
   };
 
   const saveChatRecord = async (question: string, response: string, sessionId: string): Promise<boolean> => {
+    console.log('💾 Attempting to save chat record...', { userId: user?.id, sessionId, question: question.substring(0, 50) + '...' });
+    
     if (!user?.id) {
-      console.error('Cannot save chat record: user not authenticated');
+      console.error('❌ Cannot save chat record: user not authenticated');
       return false;
     }
 
     try {
       // Ensure session exists
+      console.log('🔄 Ensuring session exists...');
       await ensureSession(sessionId);
 
       // Save user message
