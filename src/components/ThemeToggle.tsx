@@ -1,7 +1,7 @@
 import { Moon, Sun, Monitor } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useTheme } from "./ThemeProvider"
-import { useLanguage } from "@/hooks/useLanguage"
+import { useLanguage } from "@/contexts/LanguageContext"
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()

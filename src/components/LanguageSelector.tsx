@@ -12,7 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useLanguage, languages, type Language } from "@/hooks/useLanguage";
+import { useLanguage, languages, type Language } from "@/contexts/LanguageContext";
 
 export function LanguageSelector() {
   const { language, setLanguage } = useLanguage();

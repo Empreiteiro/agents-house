@@ -21,7 +21,7 @@ import {
   SidebarMenuItem
 } from "@/components/ui/sidebar";
 import { useDatabase } from '@/hooks/useDatabase';
-import { useLanguage } from "@/hooks/useLanguage";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Download, MessageCircle, MoreHorizontal, Plus, Trash2, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 

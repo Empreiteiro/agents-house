@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { translations, type TranslationKey } from '@/lib/translations';
 
 export type Language = 'en' | 'pt' | 'es';
@@ -11,7 +11,28 @@ export const languages = {
 
 const LANGUAGE_COOKIE = 'langflow_language';
 
+interface LanguageContextType {
+  language: Language;
+  setLanguage: (language: Language) => void;
+  t: (key: TranslationKey) => any;
+  getExampleQuestions: () => readonly string[];
+}
+
+const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
+
 export const useLanguage = () => {
+  const context = useContext(LanguageContext);
+  if (context === undefined) {
+    throw new Error('useLanguage must be used within a LanguageProvider');
+  }
+  return context;
+};
+
+interface LanguageProviderProps {
+  children: ReactNode;
+}
+
+export const LanguageProvider = ({ children }: LanguageProviderProps) => {
   const [language, setLanguageState] = useState<Language>('en');
 
   // Load language from cookie on mount
@@ -35,7 +56,18 @@ export const useLanguage = () => {
     return translations[language].exampleQuestions || translations.en.exampleQuestions;
   };
 
-  return { language, setLanguage, t, getExampleQuestions };
+  const value = {
+    language,
+    setLanguage,
+    t,
+    getExampleQuestions
+  };
+
+  return (
+    <LanguageContext.Provider value={value}>
+      {children}
+    </LanguageContext.Provider>
+  );
 };
 
 // Cookie utilities
