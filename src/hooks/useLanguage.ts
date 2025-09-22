@@ -1,0 +1,48 @@
+import { useState, useEffect } from 'react';
+
+export type Language = 'en' | 'pt' | 'es';
+
+export const languages = {
+  en: 'English',
+  pt: 'Português', 
+  es: 'Español'
+} as const;
+
+const LANGUAGE_COOKIE = 'langflow_language';
+
+export const useLanguage = () => {
+  const [language, setLanguageState] = useState<Language>('en');
+
+  // Load language from cookie on mount
+  useEffect(() => {
+    const savedLanguage = getCookie(LANGUAGE_COOKIE) as Language;
+    if (savedLanguage && Object.keys(languages).includes(savedLanguage)) {
+      setLanguageState(savedLanguage);
+    }
+  }, []);
+
+  const setLanguage = (newLanguage: Language) => {
+    setLanguageState(newLanguage);
+    setCookie(LANGUAGE_COOKIE, newLanguage, 365); // Store for 1 year
+  };
+
+  return { language, setLanguage };
+};
+
+// Cookie utilities
+function setCookie(name: string, value: string, days: number) {
+  const expires = new Date();
+  expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
+  document.cookie = `${name}=${value};expires=${expires.toUTCString()};path=/`;
+}
+
+function getCookie(name: string): string | null {
+  const nameEQ = name + "=";
+  const ca = document.cookie.split(';');
+  for (let i = 0; i < ca.length; i++) {
+    let c = ca[i];
+    while (c.charAt(0) === ' ') c = c.substring(1, c.length);
+    if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length, c.length);
+  }
+  return null;
+}

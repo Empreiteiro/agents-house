@@ -1,6 +1,7 @@
 import { ChatSidebar } from '@/components/ChatSidebar';
 import { ExampleCard } from "@/components/ExampleCard";
 import { FeedbackForm } from "@/components/FeedbackForm";
+import { LanguageSelector } from "@/components/LanguageSelector";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -260,6 +261,8 @@ export const ChatInterface = () => {
         <div className="flex h-screen flex-col">
           {/* Fixed Header */}
           <header className="flex h-16 shrink-0 items-center justify-between px-4">
+            <div></div>
+            <LanguageSelector />
           </header>
 
           {/* Scrollable Content Area */}
