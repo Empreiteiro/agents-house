@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { translations, type TranslationKey } from '@/lib/translations';
 
 export type Language = 'en' | 'pt' | 'es';
 
@@ -26,7 +27,15 @@ export const useLanguage = () => {
     setCookie(LANGUAGE_COOKIE, newLanguage, 365); // Store for 1 year
   };
 
-  return { language, setLanguage };
+  const t = (key: TranslationKey): any => {
+    return translations[language][key] || translations.en[key] || key;
+  };
+
+  const getExampleQuestions = (): readonly string[] => {
+    return translations[language].exampleQuestions || translations.en.exampleQuestions;
+  };
+
+  return { language, setLanguage, t, getExampleQuestions };
 };
 
 // Cookie utilities

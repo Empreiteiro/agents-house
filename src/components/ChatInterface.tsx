@@ -2,6 +2,7 @@ import { ChatSidebar } from '@/components/ChatSidebar';
 import { ExampleCard } from "@/components/ExampleCard";
 import { FeedbackForm } from "@/components/FeedbackForm";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { useLanguage } from "@/hooks/useLanguage";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,13 +20,6 @@ import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import remarkGfm from 'remark-gfm';
 import { v4 as uuidv4 } from 'uuid';
 
-const exampleQuestions = [
-  "How do I install Langflow?",
-  "How can I create a custom component?",
-  "Are there any reported issues with the Google AI/Gemini component?",
-  "How do I install custom packages on my Langflow Desktop on Windows?",
-];
-
 interface Message {
   id: string;
   text: string;
@@ -40,7 +34,8 @@ export const ChatInterface = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   
-  // Database hook
+  // Hooks
+  const { t, getExampleQuestions } = useLanguage();
   const { isReady: dbReady, saveChatRecord, getChatHistory, getMostRecentSessionId, getFeedbackBySession, saveBrowserSession } = useDatabase();
 
   // Generate or retrieve sessionId on component mount
@@ -284,17 +279,17 @@ export const ChatInterface = () => {
                         className="w-20 h-20 hidden dark:block"
                       />
                     </div>
-                    <h1 className="text-2xl font-semibold text-foreground mb-2">Langflow Support Agent</h1>
+                    <h1 className="text-2xl font-semibold text-foreground mb-2">{t('appTitle')}</h1>
                     {sessionId && (
                       <p className="text-sm text-muted-foreground">
-                        Continue your conversation or start a new one
+                        {t('appDescription')}
                       </p>
                     )}
                   </div>
 
                   {/* Example questions */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-2xl">
-                    {exampleQuestions.map((question, index) => (
+                    {getExampleQuestions().map((question, index) => (
                       <ExampleCard
                         key={index}
                         question={question}
@@ -376,7 +371,7 @@ export const ChatInterface = () => {
                         <div className="bg-muted text-muted-foreground px-4 py-3 rounded-lg">
                           <div className="flex items-center gap-2">
                             <Loader2 className="w-4 h-4 animate-spin" />
-                            <span>Thinking...</span>
+                            <span>{t('thinking')}</span>
                           </div>
                         </div>
                       </div>
@@ -402,7 +397,7 @@ export const ChatInterface = () => {
             <div className="max-w-4xl mx-auto">
               <div className="relative flex items-center bg-chat-input border border-chat-input-border rounded-lg p-3">
                 <Input
-                  placeholder="Send a message..."
+                  placeholder={t('sendMessage')}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   onKeyPress={handleKeyPress}
@@ -419,7 +414,7 @@ export const ChatInterface = () => {
                     {isLoading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
-                      "Send"
+                      t('send')
                     )}
                   </Button>
                 </div>

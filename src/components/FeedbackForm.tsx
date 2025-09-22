@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useDatabase } from '@/hooks/useDatabase';
+import { useLanguage } from "@/hooks/useLanguage";
 import { Star } from 'lucide-react';
 import { useState } from 'react';
 
@@ -16,11 +17,15 @@ export const FeedbackForm = ({ sessionId, onFeedbackSubmitted }: FeedbackFormPro
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
   
   const { saveFeedback } = useDatabase();
+  const { t } = useLanguage();
 
-  const ratingLabels = {
-    1: "Poor",
-    2: "Average", 
-    3: "Good"
+  const getRatingLabel = (ratingValue: number): string => {
+    switch(ratingValue) {
+      case 1: return t('ratingPoor');
+      case 2: return t('ratingAverage'); 
+      case 3: return t('ratingGood');
+      default: return '';
+    }
   };
 
   const handleStarClick = (selectedRating: number) => {
@@ -29,7 +34,7 @@ export const FeedbackForm = ({ sessionId, onFeedbackSubmitted }: FeedbackFormPro
 
   const handleSubmit = async () => {
     if (rating === 0) {
-      alert("Please select a rating from 1 to 3 stars.");
+      alert(t('selectRating'));
       return;
     }
 
@@ -42,11 +47,11 @@ export const FeedbackForm = ({ sessionId, onFeedbackSubmitted }: FeedbackFormPro
         setIsSubmitted(true);
         onFeedbackSubmitted?.();
       } else {
-        alert("Error saving feedback. Please try again.");
+        alert(t('errorSavingFeedback'));
       }
     } catch (error) {
       console.error('Error submitting feedback:', error);
-      alert("Error saving feedback. Please try again.");
+      alert(t('errorSavingFeedback'));
     } finally {
       setIsSubmitting(false);
     }
@@ -55,8 +60,8 @@ export const FeedbackForm = ({ sessionId, onFeedbackSubmitted }: FeedbackFormPro
   if (isSubmitted) {
     return (
       <div className="bg-green-50 border border-green-200 rounded-lg p-4 text-center">
-        <p className="text-green-800 font-medium">Thank you for your feedback!</p>
-        <p className="text-green-600 text-sm mt-1">Your rating helps us improve.</p>
+        <p className="text-green-800 font-medium">{t('thankYouFeedback')}</p>
+        <p className="text-green-600 text-sm mt-1">{t('ratingHelps')}</p>
       </div>
     );
   }
@@ -64,8 +69,8 @@ export const FeedbackForm = ({ sessionId, onFeedbackSubmitted }: FeedbackFormPro
   return (
     <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-4">
       <div className="text-center">
-        <h3 className="font-medium text-slate-800 mb-2">How was your experience?</h3>
-        <p className="text-sm text-slate-600 mb-4">Rate this conversation</p>
+        <h3 className="font-medium text-slate-800 mb-2">{t('howWasExperience')}</h3>
+        <p className="text-sm text-slate-600 mb-4">{t('rateConversation')}</p>
         
         {/* Rating Stars */}
         <div className="flex items-center justify-center gap-2 mb-2">
@@ -90,7 +95,7 @@ export const FeedbackForm = ({ sessionId, onFeedbackSubmitted }: FeedbackFormPro
         {/* Rating Label */}
         {rating > 0 && (
           <p className="text-sm font-medium text-slate-700">
-            {ratingLabels[rating as keyof typeof ratingLabels]}
+            {getRatingLabel(rating)}
           </p>
         )}
       </div>
@@ -100,17 +105,17 @@ export const FeedbackForm = ({ sessionId, onFeedbackSubmitted }: FeedbackFormPro
         <>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-2">
-              Feedback (optional)
+              {t('feedbackOptional')}
             </label>
             <Textarea
-              placeholder="Share your experience or suggestions..."
+              placeholder={t('feedbackPlaceholder')}
               value={feedbackText}
               onChange={(e) => setFeedbackText(e.target.value)}
               className="min-h-[80px] resize-none"
               maxLength={500}
             />
             <p className="text-xs text-slate-500 mt-1">
-              {feedbackText.length}/500 characters
+              {feedbackText.length}/500 {t('characters')}
             </p>
           </div>
 
@@ -121,11 +126,11 @@ export const FeedbackForm = ({ sessionId, onFeedbackSubmitted }: FeedbackFormPro
               disabled={isSubmitting}
               className="bg-blue-600 hover:bg-blue-700 text-white"
             >
-              {isSubmitting ? "Submitting..." : "Submit Rating"}
+              {isSubmitting ? t('submitting') : t('submitRating')}
             </Button>
           </div>
         </>
       )}
     </div>
   );
-}; 
+};

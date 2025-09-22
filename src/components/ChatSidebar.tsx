@@ -21,6 +21,7 @@ import {
   SidebarMenuItem
 } from "@/components/ui/sidebar";
 import { useDatabase } from '@/hooks/useDatabase';
+import { useLanguage } from "@/hooks/useLanguage";
 import { Download, MessageCircle, MoreHorizontal, Plus, Trash2, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -41,6 +42,7 @@ interface ChatSidebarProps {
 
 export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }: ChatSidebarProps) => {
   const { getSessionSummaries, clearSession, exportChatHistory, isReady } = useDatabase();
+  const { t } = useLanguage();
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [showHistory, setShowHistory] = useState(false);
 
@@ -60,7 +62,7 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
   };
 
   const handleDeleteSession = async (sessionId: string) => {
-    if (window.confirm('Are you sure you want to delete this conversation? This action cannot be undone.')) {
+    if (window.confirm(t('deleteConfirm'))) {
       try {
         const success = await clearSession(sessionId);
         if (success) {
@@ -71,11 +73,11 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
             onNewSession();
           }
         } else {
-          alert('Error deleting conversation. Please try again.');
+          alert(t('errorDeleting'));
         }
       } catch (error) {
         console.error('Error deleting session:', error);
-        alert('Error deleting conversation. Please try again.');
+        alert(t('errorDeleting'));
       }
     }
   };
@@ -94,7 +96,7 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
       URL.revokeObjectURL(url);
     } catch (error) {
       console.error('Error exporting history:', error);
-      alert('Error exporting history. Please try again.');
+      alert(t('errorExporting'));
     }
   };
 
@@ -111,11 +113,11 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
       
       if (diffDays === 1) {
-        return 'Today';
+        return t('today');
       } else if (diffDays === 2) {
-        return 'Yesterday';
+        return t('yesterday');
       } else if (diffDays <= 7) {
-        return `${diffDays - 1}d ago`;
+        return `${diffDays - 1}${t('daysAgo')}`;
       } else {
         return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       }
@@ -128,7 +130,7 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
     <Sidebar className="w-[350px]">
       <SidebarHeader>
         <div className="flex items-center px-4 h-16">
-          <span className="font-semibold text-sidebar-foreground">Support Agent</span>
+          <span className="font-semibold text-sidebar-foreground">{t('supportAgent')}</span>
         </div>
       </SidebarHeader>
 
@@ -137,7 +139,7 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
           <div className="flex items-center justify-between px-2">
             <div className="flex items-center gap-2">
               <MessageCircle className="h-4 w-4 text-sidebar-foreground/70" />
-              <span className="text-sm font-medium text-sidebar-foreground/70">Chat</span>
+              <span className="text-sm font-medium text-sidebar-foreground/70">{t('chat')}</span>
             </div>
             <div className="flex items-center gap-1">
               <Button
@@ -145,7 +147,7 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
                 size="icon"
                 className="h-5 w-5"
                 onClick={() => setShowHistory(true)}
-                title="Search chat history"
+                title={t('searchChatHistory')}
               >
                 <Search className="h-4 w-4" />
               </Button>
@@ -155,7 +157,7 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
                 className="h-5 w-5"
                 onClick={handleExport}
                 disabled={sessions.length === 0}
-                title="Export chat history"
+                title={t('exportChatHistory')}
               >
                 <Download className="h-4 w-4" />
               </Button>
@@ -164,7 +166,7 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
                 size="icon"
                 className="h-5 w-5"
                 onClick={onNewSession}
-                title="New chat"
+                title={t('newChat')}
               >
                 <Plus className="h-4 w-4" />
               </Button>
@@ -190,7 +192,7 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
                         </span>
                       </div>
                       <div className="text-xs text-sidebar-foreground/70 w-full">
-                        {session.message_count} messages
+                        {session.message_count} {t('messages')}
                       </div>
                     </div>
                   </SidebarMenuButton>
@@ -208,7 +210,7 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
                           onClick={() => handleDeleteSession(session.session_id)}
                         >
                           <Trash2 className="h-4 w-4 mr-2" />
-                          Delete Session
+                          {t('deleteSession')}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -238,7 +240,7 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
                 alt="Langflow" 
                 className="w-4 h-4"
               />
-              Built with Langflow
+              {t('builtWithLangflow')}
             </button>
           </div>
         </div>
