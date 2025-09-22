@@ -46,12 +46,12 @@ export const ChatInterface = () => {
   useEffect(() => {
     if (dbReady) {
       const initializeSession = async () => {
-        // Try to get the most recent session or create a new one
-        const recentSessionId = await getMostRecentSessionId();
+        // First check if there's already a session in localStorage (current conversation)
         let currentSessionId = localStorage.getItem('langflow_current_session_id');
         
-        if (!currentSessionId || (recentSessionId && currentSessionId !== recentSessionId)) {
-          // Use most recent session or create new one
+        if (!currentSessionId) {
+          // If no current session, try to get the most recent session or create a new one
+          const recentSessionId = await getMostRecentSessionId();
           currentSessionId = recentSessionId || uuidv4();
           localStorage.setItem('langflow_current_session_id', currentSessionId);
         }
