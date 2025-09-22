@@ -1,12 +1,14 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { translations, type TranslationKey } from '@/lib/translations';
 
-export type Language = 'en' | 'pt' | 'es';
+export type Language = 'en' | 'pt' | 'es' | 'fr' | 'zh';
 
 export const languages = {
   en: 'English',
   pt: 'Português', 
-  es: 'Español'
+  es: 'Español',
+  fr: 'Français',
+  zh: '中文'
 } as const;
 
 const LANGUAGE_COOKIE = 'langflow_language';

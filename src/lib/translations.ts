@@ -168,6 +168,120 @@ export const translations = {
     characters: "caracteres",
     submitting: "Enviando...",
     submitRating: "Enviar Calificación"
+  },
+
+  fr: {
+    // App title and descriptions
+    appTitle: "Agent de Support Langflow",
+    appDescription: "Continuez votre conversation ou commencez-en une nouvelle",
+    
+    // Example questions
+    exampleQuestions: [
+      "Comment installer Langflow ?",
+      "Comment puis-je créer un composant personnalisé ?",
+      "Y a-t-il des problèmes signalés avec le composant Google AI/Gemini ?",
+      "Comment installer des packages personnalisés sur mon Langflow Desktop sous Windows ?",
+    ],
+    
+    // Chat interface
+    sendMessage: "Envoyez un message...",
+    send: "Envoyer",
+    thinking: "Réflexion...",
+    
+    // Theme toggle
+    theme: "Thème",
+    lightTheme: "Thème clair",
+    darkTheme: "Thème sombre",
+    systemTheme: "Thème système",
+    
+    // Sidebar
+    supportAgent: "Agent de Support",
+    chat: "Chat",
+    searchChatHistory: "Rechercher l'historique du chat",
+    exportChatHistory: "Exporter l'historique du chat",
+    newChat: "Nouveau chat",
+    messages: "messages",
+    today: "Aujourd'hui",
+    yesterday: "Hier",
+    daysAgo: "j il y a",
+    deleteConfirm: "Êtes-vous sûr de vouloir supprimer cette conversation ? Cette action ne peut pas être annulée.",
+    deleteSession: "Supprimer la Session",
+    builtWithLangflow: "Construit avec Langflow",
+    errorDeleting: "Erreur lors de la suppression de la conversation. Veuillez réessayer.",
+    errorExporting: "Erreur lors de l'exportation de l'historique. Veuillez réessayer.",
+    
+    // Feedback form
+    ratingPoor: "Mauvais",
+    ratingAverage: "Moyen",
+    ratingGood: "Bon",
+    selectRating: "Veuillez sélectionner une note de 1 à 3 étoiles.",
+    errorSavingFeedback: "Erreur lors de l'enregistrement des commentaires. Veuillez réessayer.",
+    thankYouFeedback: "Merci pour vos commentaires !",
+    ratingHelps: "Votre évaluation nous aide à nous améliorer.",
+    howWasExperience: "Comment était votre expérience ?",
+    rateConversation: "Évaluez cette conversation",
+    feedbackOptional: "Commentaires (optionnel)",
+    feedbackPlaceholder: "Partagez votre expérience ou vos suggestions...",
+    characters: "caractères",
+    submitting: "Envoi en cours...",
+    submitRating: "Soumettre l'Évaluation"
+  },
+
+  zh: {
+    // App title and descriptions
+    appTitle: "Langflow 支持代理",
+    appDescription: "继续您的对话或开始新的对话",
+    
+    // Example questions
+    exampleQuestions: [
+      "如何安装 Langflow？",
+      "如何创建自定义组件？",
+      "Google AI/Gemini 组件是否有已报告的问题？",
+      "如何在 Windows 上的 Langflow Desktop 中安装自定义包？",
+    ],
+    
+    // Chat interface
+    sendMessage: "发送消息...",
+    send: "发送",
+    thinking: "思考中...",
+    
+    // Theme toggle
+    theme: "主题",
+    lightTheme: "浅色主题",
+    darkTheme: "深色主题",
+    systemTheme: "系统主题",
+    
+    // Sidebar
+    supportAgent: "支持代理",
+    chat: "聊天",
+    searchChatHistory: "搜索聊天历史",
+    exportChatHistory: "导出聊天历史",
+    newChat: "新聊天",
+    messages: "条消息",
+    today: "今天",
+    yesterday: "昨天",
+    daysAgo: "天前",
+    deleteConfirm: "您确定要删除此对话吗？此操作无法撤消。",
+    deleteSession: "删除会话",
+    builtWithLangflow: "使用 Langflow 构建",
+    errorDeleting: "删除对话时出错。请重试。",
+    errorExporting: "导出历史记录时出错。请重试。",
+    
+    // Feedback form
+    ratingPoor: "差",
+    ratingAverage: "一般",
+    ratingGood: "好",
+    selectRating: "请选择 1 到 3 星的评分。",
+    errorSavingFeedback: "保存反馈时出错。请重试。",
+    thankYouFeedback: "谢谢您的反馈！",
+    ratingHelps: "您的评分帮助我们改进。",
+    howWasExperience: "您的体验如何？",
+    rateConversation: "为此对话评分",
+    feedbackOptional: "反馈（可选）",
+    feedbackPlaceholder: "分享您的体验或建议...",
+    characters: "个字符",
+    submitting: "提交中...",
+    submitRating: "提交评分"
   }
 } as const;
 
