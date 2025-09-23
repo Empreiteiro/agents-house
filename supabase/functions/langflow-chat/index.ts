@@ -53,7 +53,8 @@ serve(async (req) => {
           "File-8OoWK": {},
           "OpenAIEmbeddings-3vBPg": {},
           "OpenAI-iWU6b": {}
-        }
+        },
+        session_id: sessionId
       }),
     });
 
