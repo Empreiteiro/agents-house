@@ -66,7 +66,23 @@ serve(async (req) => {
     const data = await response.json();
     console.log('Langflow API response:', data);
 
-    return new Response(JSON.stringify(data), {
+    // Extract message from Langflow response
+    let fullMessage = "";
+    if (data.outputs && data.outputs[0] && data.outputs[0].outputs && data.outputs[0].outputs[0]) {
+      const output = data.outputs[0].outputs[0];
+      fullMessage = output.messages?.[0]?.message || output.results?.message?.text || "No response from API";
+    } else if (data.message) {
+      fullMessage = data.message;
+    } else {
+      fullMessage = JSON.stringify(data);
+    }
+
+    console.log('Extracted full message:', fullMessage.substring(0, 100) + '...');
+
+    return new Response(JSON.stringify({ 
+      message: fullMessage,
+      success: true 
+    }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {

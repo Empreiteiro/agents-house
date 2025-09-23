@@ -144,11 +144,11 @@ export const ChatInterface = () => {
 
       console.log('📥 Edge Function response:', data);
       
-      // Extract the response text from the Langflow API response
-      if (data.outputs && data.outputs[0] && data.outputs[0].outputs && data.outputs[0].outputs[0]) {
-        return data.outputs[0].outputs[0].messages[0].message || data.outputs[0].outputs[0].results?.message?.text || "No response from API";
-      } else if (data.message) {
+      // Extract the response text from the simplified response
+      if (data.message) {
         return data.message;
+      } else if (data.outputs && data.outputs[0] && data.outputs[0].outputs && data.outputs[0].outputs[0]) {
+        return data.outputs[0].outputs[0].messages[0].message || data.outputs[0].outputs[0].results?.message?.text || "No response from API";
       } else if (typeof data === 'string') {
         return data;
       } else {
@@ -158,6 +158,36 @@ export const ChatInterface = () => {
       console.error("❌ Error calling secure Langflow API:", error);
       throw error;
     }
+  };
+
+  const simulateTyping = (
+    text: string,
+    messageId: string,
+    onComplete?: () => void
+  ): void => {
+    const words = text.split(' ');
+    let currentText = '';
+    let wordIndex = 0;
+
+    const typeNextWord = () => {
+      if (wordIndex < words.length) {
+        currentText += (wordIndex > 0 ? ' ' : '') + words[wordIndex];
+        
+        setMessages(prev => prev.map(msg => 
+          msg.id === messageId 
+            ? { ...msg, text: currentText }
+            : msg
+        ));
+        
+        wordIndex++;
+        // Fast typing - 30ms between words
+        setTimeout(typeNextWord, 30);
+      } else {
+        onComplete?.();
+      }
+    };
+
+    typeNextWord();
   };
 
   const handleSend = async () => {
@@ -176,30 +206,35 @@ export const ChatInterface = () => {
       setIsLoading(true);
 
       try {
-        // Call Langflow API
+        // Call Langflow API to get complete response
         const apiResponse = await callLangflowAPI(currentMessage);
         
-        // Add assistant response to chat
+        // Create initial assistant message with empty text
+        const assistantMessageId = uuidv4();
         const assistantMessage: Message = {
-          id: uuidv4(),
-          text: apiResponse,
+          id: assistantMessageId,
+          text: "",
           sender: 'assistant',
           timestamp: new Date()
         };
         
         setMessages(prev => [...prev, assistantMessage]);
-
-        // Save to database if ready
-        if (dbReady && sessionId) {
-          try {
-            await saveChatRecord(currentMessage, apiResponse, sessionId);
-            // Mark this session as belonging to this browser
-            saveBrowserSession(sessionId);
-            console.log('Chat record saved to database');
-          } catch (error) {
-            console.error('Error saving chat record:', error);
+        
+        // Simulate typing effect with the complete response
+        simulateTyping(apiResponse, assistantMessageId, () => {
+          // Typing complete - save to database
+          if (dbReady && sessionId) {
+            saveChatRecord(currentMessage, apiResponse, sessionId)
+              .then(() => {
+                saveBrowserSession(sessionId);
+                console.log('Chat record saved to database');
+              })
+              .catch(error => {
+                console.error('Error saving chat record:', error);
+              });
           }
-        }
+          setIsLoading(false);
+        });
       } catch (error) {
         // Add error message to chat
         const errorMessage: Message = {
