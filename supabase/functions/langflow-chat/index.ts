@@ -64,65 +64,46 @@ serve(async (req) => {
       throw new Error(`Langflow API error: ${response.status} ${response.statusText}`);
     }
 
-    // Create a readable stream to handle streaming response
-    const reader = response.body?.getReader();
-    const decoder = new TextDecoder();
+    // For now, let's handle it as a regular response since Langflow might not support streaming
+    const data = await response.json();
+    console.log('Langflow API response:', data);
 
-    if (!reader) {
-      throw new Error('No response body stream available');
+    // Extract the message text from the Langflow response
+    let messageText = '';
+    if (data.outputs && data.outputs[0] && data.outputs[0].outputs && data.outputs[0].outputs[0]) {
+      if (data.outputs[0].outputs[0].results && data.outputs[0].outputs[0].results.message) {
+        messageText = data.outputs[0].outputs[0].results.message.text || 
+                     data.outputs[0].outputs[0].results.message.message || '';
+      } else if (data.outputs[0].outputs[0].messages && data.outputs[0].outputs[0].messages[0]) {
+        messageText = data.outputs[0].outputs[0].messages[0].message || '';
+      }
     }
 
-    // Create a stream for Server-Sent Events
+    if (!messageText && data.message) {
+      messageText = data.message;
+    }
+
+    console.log('Extracted message text:', messageText);
+
+    // Return as Server-Sent Events format for streaming simulation
     const stream = new ReadableStream({
-      async start(controller) {
+      start(controller) {
         try {
-          while (true) {
-            const { done, value } = await reader.read();
-            
-            if (done) {
-              controller.enqueue('data: [DONE]\n\n');
-              break;
-            }
-            
-            const chunk = decoder.decode(value, { stream: true });
-            console.log('Received chunk:', chunk);
-            
-            // Parse and forward each chunk as SSE
-            const lines = chunk.split('\n');
-            for (const line of lines) {
-              if (line.trim()) {
-                try {
-                  // Try to parse as JSON to extract the message
-                  const data = JSON.parse(line);
-                  
-                  // Extract the text content from Langflow response
-                  let messageText = '';
-                  if (data.outputs && data.outputs[0] && data.outputs[0].outputs && data.outputs[0].outputs[0]) {
-                    messageText = data.outputs[0].outputs[0].messages?.[0]?.message || 
-                                 data.outputs[0].outputs[0].results?.message?.text || '';
-                  } else if (data.message) {
-                    messageText = data.message;
-                  } else if (typeof data === 'string') {
-                    messageText = data;
-                  }
-                  
-                  if (messageText) {
-                    controller.enqueue(`data: ${JSON.stringify({ text: messageText })}\n\n`);
-                  }
-                } catch (parseError) {
-                  // If not valid JSON, send the raw text
-                  if (line.trim()) {
-                    controller.enqueue(`data: ${JSON.stringify({ text: line.trim() })}\n\n`);
-                  }
-                }
-              }
-            }
-          }
-        } catch (error) {
-          console.error('Error processing stream:', error);
-          controller.enqueue(`data: ${JSON.stringify({ error: error.message })}\n\n`);
-        } finally {
+          // Send the complete message as streaming chunks to simulate typing effect
+          const words = messageText.split(' ');
+          let currentText = '';
+          
+          words.forEach((word, index) => {
+            currentText += (index > 0 ? ' ' : '') + word;
+            controller.enqueue(`data: ${JSON.stringify({ text: currentText })}\n\n`);
+          });
+          
+          // Send done signal
+          controller.enqueue('data: [DONE]\n\n');
           controller.close();
+        } catch (error) {
+          console.error('Error in stream controller:', error);
+          controller.error(error);
         }
       }
     });
