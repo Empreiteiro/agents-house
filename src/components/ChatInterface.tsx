@@ -134,6 +134,7 @@ export const ChatInterface = () => {
       const supabaseUrl = "https://dzqelbnzmmjxvnkcguts.supabase.co";
       const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR6cWVsYm56bW1qeHZua2NndXRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTgyMzM4NzIsImV4cCI6MjA3MzgwOTg3Mn0.2MPw5AUJ1tTJAqGYOqGvYgv4Eey3fR34rwuhKuaGGIg";
       
+      console.log('📡 Starting fetch request to Edge Function');
       const response = await fetch(`${supabaseUrl}/functions/v1/langflow-chat`, {
         method: 'POST',
         headers: {
@@ -147,8 +148,11 @@ export const ChatInterface = () => {
         })
       });
 
+      console.log('📡 Response received, status:', response.status);
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const errorText = await response.text();
+        console.error('❌ Response error:', response.status, errorText);
+        throw new Error(`HTTP error! status: ${response.status}: ${errorText}`);
       }
 
       const reader = response.body?.getReader();
@@ -158,12 +162,14 @@ export const ChatInterface = () => {
         throw new Error('No response body stream available');
       }
 
+      console.log('🔄 Starting to read stream...');
       let fullMessage = '';
 
       while (true) {
         const { done, value } = await reader.read();
         
         if (done) {
+          console.log('✅ Stream completed');
           break;
         }
         
@@ -177,19 +183,23 @@ export const ChatInterface = () => {
             const data = line.slice(6); // Remove 'data: ' prefix
             
             if (data === '[DONE]') {
+              console.log('🏁 Received DONE signal');
               return;
             }
             
             try {
               const parsed = JSON.parse(data);
+              console.log('📋 Parsed data:', parsed);
               if (parsed.text) {
                 fullMessage = parsed.text;
+                console.log('📝 Calling onChunk with text length:', parsed.text.length);
                 onChunk(fullMessage);
               } else if (parsed.error) {
+                console.error('❌ Parsed error:', parsed.error);
                 throw new Error(parsed.error);
               }
             } catch (parseError) {
-              console.warn('Failed to parse chunk:', data);
+              console.warn('⚠️ Failed to parse chunk:', data, parseError);
             }
           }
         }
