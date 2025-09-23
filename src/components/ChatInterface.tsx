@@ -126,33 +126,73 @@ export const ChatInterface = () => {
     setShowFeedback(false);
   };
 
-  const callLangflowAPI = async (inputValue: string): Promise<string> => {
-    console.log('🔧 Calling secure Langflow API via Edge Function');
+  const callLangflowAPIStreaming = async (inputValue: string, onChunk: (text: string) => void): Promise<void> => {
+    console.log('🔧 Calling secure Langflow API via Edge Function (Streaming)');
     
     try {
-      const { data, error } = await supabase.functions.invoke('langflow-chat', {
-        body: {
+      // Use the Supabase URL and key from the client configuration
+      const supabaseUrl = "https://dzqelbnzmmjxvnkcguts.supabase.co";
+      const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR6cWVsYm56bW1qeHZua2NndXRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTgyMzM4NzIsImV4cCI6MjA3MzgwOTg3Mn0.2MPw5AUJ1tTJAqGYOqGvYgv4Eey3fR34rwuhKuaGGIg";
+      
+      const response = await fetch(`${supabaseUrl}/functions/v1/langflow-chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${supabaseKey}`,
+          'apikey': supabaseKey
+        },
+        body: JSON.stringify({
           message: inputValue,
           sessionId: sessionId
-        }
+        })
       });
 
-      if (error) {
-        console.error('❌ Edge Function error:', error);
-        throw new Error(`Edge Function error: ${error.message}`);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      console.log('📥 Edge Function response:', data);
-      
-      // Extract the response text from the Langflow API response
-      if (data.outputs && data.outputs[0] && data.outputs[0].outputs && data.outputs[0].outputs[0]) {
-        return data.outputs[0].outputs[0].messages[0].message || data.outputs[0].outputs[0].results?.message?.text || "No response from API";
-      } else if (data.message) {
-        return data.message;
-      } else if (typeof data === 'string') {
-        return data;
-      } else {
-        return JSON.stringify(data);
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+
+      if (!reader) {
+        throw new Error('No response body stream available');
+      }
+
+      let fullMessage = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        
+        if (done) {
+          break;
+        }
+        
+        const chunk = decoder.decode(value, { stream: true });
+        console.log('📥 Received chunk:', chunk);
+        
+        // Parse Server-Sent Events
+        const lines = chunk.split('\n');
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            const data = line.slice(6); // Remove 'data: ' prefix
+            
+            if (data === '[DONE]') {
+              return;
+            }
+            
+            try {
+              const parsed = JSON.parse(data);
+              if (parsed.text) {
+                fullMessage = parsed.text;
+                onChunk(fullMessage);
+              } else if (parsed.error) {
+                throw new Error(parsed.error);
+              }
+            } catch (parseError) {
+              console.warn('Failed to parse chunk:', data);
+            }
+          }
+        }
       }
     } catch (error) {
       console.error("❌ Error calling secure Langflow API:", error);
@@ -175,24 +215,35 @@ export const ChatInterface = () => {
       setMessage("");
       setIsLoading(true);
 
+      // Create assistant message placeholder for streaming
+      const assistantMessageId = uuidv4();
+      const assistantMessage: Message = {
+        id: assistantMessageId,
+        text: '',
+        sender: 'assistant',
+        timestamp: new Date()
+      };
+      
+      setMessages(prev => [...prev, assistantMessage]);
+
       try {
-        // Call Langflow API
-        const apiResponse = await callLangflowAPI(currentMessage);
+        let finalResponse = '';
         
-        // Add assistant response to chat
-        const assistantMessage: Message = {
-          id: uuidv4(),
-          text: apiResponse,
-          sender: 'assistant',
-          timestamp: new Date()
-        };
-        
-        setMessages(prev => [...prev, assistantMessage]);
+        // Call Langflow API with streaming
+        await callLangflowAPIStreaming(currentMessage, (streamedText) => {
+          finalResponse = streamedText;
+          // Update the assistant message with the streamed content
+          setMessages(prev => prev.map(msg => 
+            msg.id === assistantMessageId 
+              ? { ...msg, text: streamedText }
+              : msg
+          ));
+        });
 
         // Save to database if ready
-        if (dbReady && sessionId) {
+        if (dbReady && sessionId && finalResponse) {
           try {
-            await saveChatRecord(currentMessage, apiResponse, sessionId);
+            await saveChatRecord(currentMessage, finalResponse, sessionId);
             // Mark this session as belonging to this browser
             saveBrowserSession(sessionId);
             console.log('Chat record saved to database');
@@ -201,20 +252,19 @@ export const ChatInterface = () => {
           }
         }
       } catch (error) {
-        // Add error message to chat
-        const errorMessage: Message = {
-          id: uuidv4(),
-          text: error instanceof Error ? error.message : "An error occurred while processing your request.",
-          sender: 'assistant',
-          timestamp: new Date()
-        };
+        // Update the assistant message with error
+        const errorText = error instanceof Error ? error.message : "An error occurred while processing your request.";
         
-        setMessages(prev => [...prev, errorMessage]);
+        setMessages(prev => prev.map(msg => 
+          msg.id === assistantMessageId 
+            ? { ...msg, text: errorText }
+            : msg
+        ));
 
         // Save error to database if ready
         if (dbReady && sessionId) {
           try {
-            await saveChatRecord(currentMessage, errorMessage.text, sessionId);
+            await saveChatRecord(currentMessage, errorText, sessionId);
             // Mark this session as belonging to this browser
             saveBrowserSession(sessionId);
             console.log('Error chat record saved to database');
