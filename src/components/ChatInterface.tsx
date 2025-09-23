@@ -219,6 +219,7 @@ export const ChatInterface = () => {
         timestamp: new Date()
       };
 
+      console.log('🚀 Starting handleSend with message:', message.trim());
       // Add user message to chat
       setMessages(prev => [...prev, userMessage]);
       const currentMessage = message.trim();
@@ -234,14 +235,19 @@ export const ChatInterface = () => {
         timestamp: new Date()
       };
       
+      console.log('📝 Created assistant message placeholder:', assistantMessageId);
       setMessages(prev => [...prev, assistantMessage]);
 
       try {
         let finalResponse = '';
+        let chunkCount = 0;
         
+        console.log('🔄 Calling streaming API...');
         // Call Langflow API with streaming
         await callLangflowAPIStreaming(currentMessage, (streamedText) => {
+          chunkCount++;
           finalResponse = streamedText;
+          console.log(`📦 Received chunk #${chunkCount}:`, streamedText.substring(0, 100) + '...');
           // Update the assistant message with the streamed content
           setMessages(prev => prev.map(msg => 
             msg.id === assistantMessageId 
@@ -250,18 +256,22 @@ export const ChatInterface = () => {
           ));
         });
 
+        console.log('✅ Streaming completed. Total chunks:', chunkCount, 'Final length:', finalResponse.length);
+
         // Save to database if ready
         if (dbReady && sessionId && finalResponse) {
           try {
+            console.log('💾 Saving to database...');
             await saveChatRecord(currentMessage, finalResponse, sessionId);
             // Mark this session as belonging to this browser
             saveBrowserSession(sessionId);
-            console.log('Chat record saved to database');
+            console.log('✅ Chat record saved to database');
           } catch (error) {
-            console.error('Error saving chat record:', error);
+            console.error('❌ Error saving chat record:', error);
           }
         }
       } catch (error) {
+        console.error('❌ Error in handleSend:', error);
         // Update the assistant message with error
         const errorText = error instanceof Error ? error.message : "An error occurred while processing your request.";
         
@@ -283,6 +293,7 @@ export const ChatInterface = () => {
           }
         }
       } finally {
+        console.log('🏁 Finished handleSend, setting loading to false');
         setIsLoading(false);
       }
     }
