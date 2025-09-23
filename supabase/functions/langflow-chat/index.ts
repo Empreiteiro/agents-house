@@ -42,7 +42,9 @@ serve(async (req) => {
         output_type: 'chat',
         input_type: 'chat',
         tweaks: {
-          "ChatInput-wjzWX": {},
+          "ChatInput-wjzWX": {
+            "session_id": sessionId
+          },
           "Prompt-JQhcx": {},
           "ChatOutput-h9a2B": {},
           "AstraVectorStoreComponent-HnCVV": {},
@@ -51,8 +53,7 @@ serve(async (req) => {
           "File-8OoWK": {},
           "OpenAIEmbeddings-3vBPg": {},
           "OpenAI-iWU6b": {}
-        },
-        session_id: sessionId
+        }
       }),
     });
 
