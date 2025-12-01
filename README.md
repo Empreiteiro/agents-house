@@ -1,119 +1,202 @@
-# Langflow Agent - Open Source
+# Agents House - Langflow Multi-Agent Platform
 
-Um agente de chat inteligente e configurável construído com Langflow. Este projeto permite que você crie e configure seu próprio agente usando qualquer Flow do Langflow.
+A powerful, configurable multi-agent chat platform built with Langflow. Create, manage, and interact with multiple Langflow agents from a single interface. Each agent can have its own Flow configuration, API key, and personalized settings.
 
-## 🚀 Características
+## 🚀 Features
 
-- **Configurável**: Configure sua própria URL do Flow e API Key do Langflow
-- **SQLite**: Banco de dados local usando SQLite (sem necessidade de serviços externos)
-- **Interface Moderna**: UI construída com React, TypeScript e shadcn/ui
-- **Multi-idioma**: Suporte para múltiplos idiomas
-- **Histórico de Chat**: Armazena todas as conversas localmente
-- **Feedback**: Sistema de feedback integrado
+### Multi-Agent Management
+- **Multiple Agents**: Create and manage unlimited Langflow agents
+- **Agent Configuration**: Each agent has its own Flow URL, API Key, description, and example questions
+- **Agent Cards**: Visual interface to browse and manage all your agents
+- **Individual Chat Pages**: Each agent has its own dedicated chat interface
 
-## 📋 Pré-requisitos
+### Core Features
+- **Configurable Agents**: Configure Flow URL and API Key for each agent independently
+- **SQLite Database**: Local database using SQLite (no external services required)
+- **Modern Interface**: UI built with React, TypeScript, and shadcn/ui
+- **Multi-language Support**: Full internationalization support
+- **Chat History**: Automatically stores all conversations locally
+- **Session Management**: Seamlessly continue conversations across browser sessions
+- **Feedback System**: Integrated feedback collection and rating system
 
-- Node.js 18+ e npm
-- Um Flow do Langflow configurado e rodando
-- API Key do Langflow
+### Analytics & Insights
+- **Dashboard**: Comprehensive analytics dashboard with statistics
+  - Total conversations and messages
+  - Average messages per session
+  - Conversation trends over time
+  - Recent activity overview
+- **Feedbacks Page**: View and analyze all user feedbacks with statistics
 
-## 🛠️ Instalação
+### User Experience
+- **Example Questions**: Configure example questions for each agent to help users get started
+- **Theme Support**: Light, dark, and system theme options
+- **Responsive Design**: Works seamlessly on desktop and mobile devices
+- **Export Functionality**: Export chat history in JSON format
 
-1. **Clone o repositório**
+## 📋 Prerequisites
+
+- Node.js 18+ and npm
+- Langflow instance with configured Flows
+- Langflow API Keys for each agent
+
+## 🛠️ Installation
+
+1. **Clone the repository**
 ```bash
-git clone <seu-repo-url>
-cd langflow-support-agent
+git clone https://github.com/Empreiteiro/agents-house.git
+cd agents-house
 ```
 
-2. **Instale as dependências do frontend**
+2. **Install frontend dependencies**
 ```bash
 npm install
 ```
 
-3. **Instale as dependências do backend**
+3. **Install backend dependencies**
 ```bash
 cd server
 npm install
 cd ..
 ```
 
-## ⚙️ Configuração
+## ⚙️ Configuration
 
 ### Backend
 
-1. **Inicie o servidor backend**
+1. **Start the backend server**
 ```bash
 cd server
 npm start
 ```
 
-O servidor estará rodando em `http://localhost:3001` por padrão.
+The server will run on `http://localhost:3001` by default.
 
-Você pode configurar a porta usando a variável de ambiente `PORT`:
+You can configure the port using the `PORT` environment variable:
 ```bash
 PORT=3001 npm start
 ```
 
 ### Frontend
 
-1. **Configure a URL da API do backend** (opcional)
+1. **Configure the backend API URL** (optional)
 
-Crie um arquivo `.env` na raiz do projeto:
+Create a `.env` file in the project root:
 ```env
 VITE_API_URL=http://localhost:3001
 ```
 
-Se não especificar, o frontend usará `http://localhost:3001` por padrão.
+If not specified, the frontend will use `http://localhost:3001` by default.
 
-2. **Inicie o servidor de desenvolvimento**
+2. **Start the development server**
 ```bash
 npm run dev
 ```
 
-A aplicação estará disponível em `http://localhost:8080` (ou outra porta se 8080 estiver em uso).
+The application will be available at `http://localhost:8080` (or another port if 8080 is in use).
 
-## 🔧 Configurando o Langflow
+## 🔧 Configuring Langflow Agents
 
-1. **Inicie a aplicação** e clique no ícone de configurações (⚙️) no canto superior direito
-2. **Insira sua URL do Flow do Langflow**:
-   - Formato: `http://seu-servidor:7860/api/v1/run/seu-flow-id`
-   - Exemplo: `http://localhost:7860/api/v1/run/abc123-def456-ghi789`
-3. **Insira sua API Key do Langflow**
-4. **Clique em "Test & Save"** para testar a conexão e salvar
+1. **Start the application** and navigate to the home page
+2. **Click "Add Agent"** to create a new agent
+3. **Fill in the agent details**:
+   - **Agent Name**: A friendly name for your agent
+   - **Description** (optional): Brief description of the agent's purpose
+   - **Langflow Flow URL**: Format `http://your-server:7860/api/v1/run/your-flow-id`
+     - Example: `http://localhost:7860/api/v1/run/abc123-def456-ghi789`
+   - **API Key**: Your Langflow API key
+   - **Example Questions** (optional): Add example questions to help users get started
+4. **Click "Test Connection"** to verify the configuration
+5. **Click "Save"** to create the agent
 
-A configuração é armazenada localmente no navegador e não é compartilhada.
+### Managing Agents
 
-## 📦 Estrutura do Projeto
+- **Edit Agent**: Click the edit icon on any agent card to modify its configuration
+- **Delete Agent**: Click the delete icon to remove an agent
+- **Start Chat**: Click "Start Chat" on an agent card to begin a conversation
+
+All agent configurations are stored locally in your browser and are not shared.
+
+## 📦 Project Structure
 
 ```
-langflow-support-agent/
-├── server/                 # Backend Node.js/Express com SQLite
-│   ├── index.js           # Servidor principal
-│   ├── package.json        # Dependências do backend
-│   └── database.sqlite     # Banco de dados SQLite (criado automaticamente)
-├── src/                    # Frontend React
-│   ├── components/         # Componentes React
-│   ├── contexts/           # Contextos React (Language, LangflowConfig)
-│   ├── hooks/              # Hooks customizados
-│   ├── lib/                # Utilitários e API client
-│   └── pages/              # Páginas
-└── package.json            # Dependências do frontend
+agents-house/
+├── server/                 # Backend Node.js/Express with SQLite
+│   ├── index.js           # Main server file
+│   ├── package.json        # Backend dependencies
+│   └── database.sqlite     # SQLite database (created automatically)
+├── src/                    # Frontend React application
+│   ├── components/         # React components
+│   │   ├── AddAgentDialog.tsx
+│   │   ├── AgentCard.tsx
+│   │   ├── ChatInterface.tsx
+│   │   └── ...
+│   ├── contexts/           # React contexts
+│   │   ├── LangflowConfigContext.tsx  # Agent management
+│   │   └── LanguageContext.tsx        # Internationalization
+│   ├── hooks/              # Custom React hooks
+│   │   ├── useDatabase.ts
+│   │   └── ...
+│   ├── lib/                # Utilities and API client
+│   │   ├── api.ts
+│   │   └── translations.ts
+│   └── pages/              # Page components
+│       ├── HomePage.tsx           # Agent management home
+│       ├── ChatPage.tsx           # Individual chat pages
+│       ├── DashboardPage.tsx      # Analytics dashboard
+│       └── FeedbacksPage.tsx      # Feedback viewing
+└── package.json            # Frontend dependencies
 ```
 
-## 🗄️ Banco de Dados
+## 🗄️ Database
 
-O projeto usa SQLite para armazenar:
-- **Sessões**: Histórico de conversas
-- **Mensagens**: Mensagens de usuário e agente
-- **Feedback**: Avaliações e comentários dos usuários
+The project uses SQLite to store:
+- **Sessions**: Conversation history with session IDs
+- **Messages**: User and agent messages with timestamps
+- **Feedback**: User ratings and feedback comments
 
-O banco de dados é criado automaticamente na primeira execução do servidor em `server/database.sqlite`.
+The database is automatically created on first server run at `server/database.sqlite`.
 
-## 🚢 Deploy
+### Database Features
+
+- **Automatic Session Recovery**: Sessions are automatically recovered on browser reload
+- **Persistent Storage**: All conversations are stored locally
+- **Session Management**: View, switch, and delete individual sessions
+- **Data Export**: Export complete chat history in JSON format
+
+## 📱 Pages & Features
+
+### Home Page (`/`)
+- View all configured agents as cards
+- Add new agents
+- Edit or delete existing agents
+- Navigate to Dashboard and Feedbacks pages
+- Language selector
+
+### Chat Page (`/chat/:agentId`)
+- Individual chat interface for each agent
+- Chat history sidebar
+- Session management
+- Feedback form after conversations
+- Export functionality
+
+### Dashboard (`/dashboard`)
+- Total conversations and messages statistics
+- Average messages per session
+- Conversation trends by day
+- Recent sessions overview
+- Date range filtering
+
+### Feedbacks (`/feedbacks`)
+- View all user feedbacks
+- Statistics: total, average rating, positive/negative counts
+- Detailed feedback with ratings and comments
+- Organized by date
+
+## 🚢 Deployment
 
 ### Backend
 
-O backend pode ser deployado em qualquer serviço que suporte Node.js:
+The backend can be deployed on any service that supports Node.js:
 - Heroku
 - Railway
 - Render
@@ -121,50 +204,65 @@ O backend pode ser deployado em qualquer serviço que suporte Node.js:
 - AWS EC2
 - etc.
 
-Certifique-se de:
-- Configurar a variável de ambiente `PORT` se necessário
-- Garantir que o arquivo `database.sqlite` seja persistente (ou use um volume)
+Make sure to:
+- Configure the `PORT` environment variable if needed
+- Ensure the `database.sqlite` file is persistent (use a volume or cloud storage)
 
 ### Frontend
 
-O frontend pode ser deployado em:
+The frontend can be deployed on:
 - Vercel
 - Netlify
 - GitHub Pages
-- Qualquer serviço de hospedagem estática
+- Any static hosting service
 
-**Importante**: Configure a variável de ambiente `VITE_API_URL` apontando para a URL do seu backend em produção.
+**Important**: Configure the `VITE_API_URL` environment variable pointing to your backend URL in production.
 
-## 🔒 Segurança
+## 🔒 Security
 
-- As configurações do Langflow (URL e API Key) são armazenadas apenas no navegador do usuário
-- O backend atua como proxy para as chamadas da API do Langflow
-- Não há autenticação de usuário - cada navegador tem seu próprio ID de usuário gerado automaticamente
+- Agent configurations (Flow URLs and API Keys) are stored only in the user's browser (localStorage)
+- The backend acts as a proxy for Langflow API calls to avoid CORS issues
+- No user authentication required - each browser has its own automatically generated user ID
+- All sensitive data stays in the browser and is never shared with external services
 
-## 📝 Scripts Disponíveis
+## 📝 Available Scripts
 
 ### Frontend
-- `npm run dev` - Inicia servidor de desenvolvimento
-- `npm run build` - Build para produção
-- `npm run preview` - Preview do build de produção
-- `npm run lint` - Executa o linter
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run preview` - Preview production build
+- `npm run lint` - Run linter
 
 ### Backend
-- `npm start` - Inicia o servidor
-- `npm run dev` - Inicia o servidor com watch mode (reinicia automaticamente)
+- `npm start` - Start the server
+- `npm run dev` - Start server with watch mode (auto-restart)
 
-## 🤝 Contribuindo
+## 🌐 Internationalization
 
-Contribuições são bem-vindas! Sinta-se à vontade para abrir issues ou pull requests.
+The application supports multiple languages. Current supported languages include:
+- English (en)
+- Portuguese (pt)
+- Spanish (es)
 
-## 📄 Licença
+You can add more languages by updating `src/lib/translations.ts`.
 
-Este projeto é open source e está disponível sob a licença MIT.
+## 🤝 Contributing
 
-## 🆘 Suporte
+Contributions are welcome! Feel free to open issues or pull requests.
 
-Se você encontrar problemas ou tiver dúvidas:
-1. Verifique se o backend está rodando
-2. Verifique se a URL do Langflow e a API Key estão corretas
-3. Verifique os logs do console do navegador e do servidor
-4. Abra uma issue no repositório
+## 📄 License
+
+This project is open source and available under the MIT License.
+
+## 🆘 Support
+
+If you encounter problems or have questions:
+1. Verify that the backend server is running
+2. Check that Langflow Flow URLs and API Keys are correct
+3. Check browser console and server logs
+4. Open an issue in the repository
+
+## 🔗 Links
+
+- **Repository**: [GitHub](https://github.com/Empreiteiro/agents-house)
+- **Langflow**: [Official Website](https://langflow.org/)
