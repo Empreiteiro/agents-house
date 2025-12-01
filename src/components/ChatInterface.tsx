@@ -2,6 +2,7 @@ import { ChatSidebar } from '@/components/ChatSidebar';
 import { ExampleCard } from "@/components/ExampleCard";
 import { FeedbackForm } from "@/components/FeedbackForm";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { useLangflowConfig } from "@/contexts/LangflowConfigContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 import { Button } from "@/components/ui/button";
@@ -11,10 +12,11 @@ import {
   SidebarProvider
 } from "@/components/ui/sidebar";
 import { useDatabase } from '@/hooks/useDatabase';
-import { supabase } from "@/integrations/supabase/client";
+import { api } from "@/lib/api";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import ReactMarkdown from 'react-markdown';
+import { useNavigate } from "react-router-dom";
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import remarkGfm from 'remark-gfm';
@@ -37,24 +39,48 @@ export const ChatInterface = () => {
   // Hooks
   const { t, getExampleQuestions } = useLanguage();
   const { isReady: dbReady, saveChatRecord, getChatHistory, getMostRecentSessionId, getFeedbackBySession, saveBrowserSession } = useDatabase();
+  const { selectedAgent } = useLangflowConfig();
+  const navigate = useNavigate();
+
+  // Redirect if no agent selected (but wait a bit for it to load)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!selectedAgent) {
+        navigate('/');
+      }
+    }, 500); // Wait 500ms for agent to load
+    
+    return () => clearTimeout(timer);
+  }, [selectedAgent, navigate]);
 
   // Generate or retrieve sessionId on component mount
   useEffect(() => {
-    if (dbReady) {
+    if (selectedAgent) {
       const initializeSession = async () => {
         // First check if there's already a session in localStorage (current conversation)
         let currentSessionId = localStorage.getItem('langflow_current_session_id');
         
         if (!currentSessionId) {
           // If no current session, try to get the most recent session or create a new one
-          const recentSessionId = await getMostRecentSessionId();
-          currentSessionId = recentSessionId || uuidv4();
+          if (dbReady) {
+            try {
+              const recentSessionId = await getMostRecentSessionId();
+              currentSessionId = recentSessionId || uuidv4();
+            } catch (error) {
+              console.warn('Could not get recent session, creating new one:', error);
+              currentSessionId = uuidv4();
+            }
+          } else {
+            currentSessionId = uuidv4();
+          }
           localStorage.setItem('langflow_current_session_id', currentSessionId);
         }
         
         setSessionId(currentSessionId);
+        console.log('📝 Session ID set:', currentSessionId);
         
-        // Load messages for this session
+        // Load messages for this session - try to load even if dbReady is false
+        // The function will handle errors gracefully
         if (currentSessionId) {
           await loadsessionMessages(currentSessionId);
         }
@@ -62,11 +88,37 @@ export const ChatInterface = () => {
       
       initializeSession();
     }
-  }, [dbReady]);
+  }, [dbReady, selectedAgent]);
+
+  // Also try to load messages when dbReady becomes true (in case it wasn't ready initially)
+  useEffect(() => {
+    if (dbReady && sessionId && selectedAgent) {
+      // Only reload if we haven't loaded messages yet (to avoid unnecessary reloads)
+      const hasLoadedMessages = messages.length > 0;
+      if (!hasLoadedMessages) {
+        console.log('🔄 dbReady is now true, loading messages for session:', sessionId);
+        loadsessionMessages(sessionId);
+      }
+    }
+  }, [dbReady, sessionId, selectedAgent]);
 
   const loadsessionMessages = async (sessionId: string) => {
+    if (!sessionId) {
+      console.warn('⚠️ Cannot load messages: no sessionId provided');
+      return;
+    }
+
     try {
+      console.log('📥 Loading messages for session:', sessionId);
       const chatHistory = await getChatHistory(sessionId);
+      console.log('📥 Loaded chat history:', chatHistory.length, 'records');
+      
+      if (chatHistory.length === 0) {
+        console.log('📭 No messages found for this session');
+        setMessages([]);
+        return;
+      }
+
       const loadedMessages: Message[] = chatHistory.map((record, index) => ([
         {
           id: `user-${record.id || index}`,
@@ -82,6 +134,7 @@ export const ChatInterface = () => {
         }
       ])).flat();
       
+      console.log('✅ Loaded', loadedMessages.length, 'messages');
       setMessages(loadedMessages);
       
       // Mark this session as belonging to this browser
@@ -89,7 +142,9 @@ export const ChatInterface = () => {
         saveBrowserSession(sessionId);
       }
     } catch (error) {
-      console.error('Error loading session messages:', error);
+      console.error('❌ Error loading session messages:', error);
+      // Don't set empty messages on error - let the user see the initial screen
+      // Only set empty if we're sure there are no messages
     }
   };
 
@@ -127,35 +182,35 @@ export const ChatInterface = () => {
   };
 
   const callLangflowAPI = async (inputValue: string): Promise<string> => {
-    console.log('🔧 Calling secure Langflow API via Edge Function');
+    if (!selectedAgent) {
+      throw new Error('No agent selected. Please select an agent first.');
+    }
+
+    console.log('🔧 Calling Langflow API');
     
     try {
-      const { data, error } = await supabase.functions.invoke('langflow-chat', {
-        body: {
-          message: inputValue,
-          sessionId: sessionId
-        }
-      });
+      const response = await api.chat(
+        inputValue,
+        sessionId,
+        selectedAgent.url,
+        selectedAgent.apiKey
+      );
 
-      if (error) {
-        console.error('❌ Edge Function error:', error);
-        throw new Error(`Edge Function error: ${error.message}`);
-      }
-
-      console.log('📥 Edge Function response:', data);
+      console.log('📥 Langflow API response received');
       
-      // Extract the response text from the simplified response
-      if (data.message) {
-        return data.message;
-      } else if (data.outputs && data.outputs[0] && data.outputs[0].outputs && data.outputs[0].outputs[0]) {
-        return data.outputs[0].outputs[0].messages[0].message || data.outputs[0].outputs[0].results?.message?.text || "No response from API";
-      } else if (typeof data === 'string') {
-        return data;
+      if (response.message) {
+        return response.message;
       } else {
-        return JSON.stringify(data);
+        return "No response from API";
       }
     } catch (error) {
-      console.error("❌ Error calling secure Langflow API:", error);
+      // Mask any potential API keys in error messages
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      const maskedError = errorMessage
+        .replace(/x-api-key=[^&\s]*/gi, 'x-api-key=***')
+        .replace(/api[_-]?key[=:][^&\s]*/gi, 'api-key=***')
+        .replace(/apikey[=:][^&\s]*/gi, 'apikey=***');
+      console.error("❌ Error calling Langflow API:", maskedError);
       throw error;
     }
   };
@@ -191,7 +246,20 @@ export const ChatInterface = () => {
   };
 
   const handleSend = async () => {
+    if (!selectedAgent) {
+      navigate('/');
+      return;
+    }
+
     if (message.trim() && !isLoading) {
+      // Ensure we have a sessionId
+      if (!sessionId) {
+        const newSessionId = uuidv4();
+        setSessionId(newSessionId);
+        localStorage.setItem('langflow_current_session_id', newSessionId);
+        console.log('📝 Created new session ID:', newSessionId);
+      }
+
       const userMessage: Message = {
         id: uuidv4(),
         text: message.trim(),
@@ -221,19 +289,26 @@ export const ChatInterface = () => {
         setMessages(prev => [...prev, assistantMessage]);
         
         // Simulate typing effect with the complete response
-        simulateTyping(apiResponse, assistantMessageId, () => {
+        simulateTyping(apiResponse, assistantMessageId, async () => {
           // Typing complete - save to database
-          if (dbReady && sessionId) {
-            saveChatRecord(currentMessage, apiResponse, sessionId)
-              .then(() => {
-                saveBrowserSession(sessionId);
-                console.log('Chat record saved to database');
-              })
-              .catch(error => {
-                console.error('Error saving chat record:', error);
-              });
-          }
           setIsLoading(false);
+          if (sessionId) {
+            try {
+              const saved = await saveChatRecord(currentMessage, apiResponse, sessionId);
+              if (saved) {
+                saveBrowserSession(sessionId);
+                console.log('✅ Chat record saved to database');
+                // Trigger a custom event to notify sidebar to reload
+                window.dispatchEvent(new CustomEvent('chatMessageSaved', { detail: { sessionId } }));
+              } else {
+                console.warn('⚠️ Failed to save chat record');
+              }
+            } catch (error) {
+              console.error('❌ Error saving chat record:', error);
+            }
+          } else {
+            console.warn('⚠️ No sessionId available to save chat record');
+          }
         });
       } catch (error) {
         // Add error message to chat
@@ -247,15 +322,22 @@ export const ChatInterface = () => {
         setMessages(prev => [...prev, errorMessage]);
 
         // Save error to database if ready
-        if (dbReady && sessionId) {
+        if (sessionId) {
           try {
-            await saveChatRecord(currentMessage, errorMessage.text, sessionId);
-            // Mark this session as belonging to this browser
-            saveBrowserSession(sessionId);
-            console.log('Error chat record saved to database');
+            const saved = await saveChatRecord(currentMessage, errorMessage.text, sessionId);
+            if (saved) {
+              saveBrowserSession(sessionId);
+              console.log('✅ Error chat record saved to database');
+              // Trigger a custom event to notify sidebar to reload
+              window.dispatchEvent(new CustomEvent('chatMessageSaved', { detail: { sessionId } }));
+            } else {
+              console.warn('⚠️ Failed to save error chat record');
+            }
           } catch (dbError) {
-            console.error('Error saving error chat record:', dbError);
+            console.error('❌ Error saving error chat record:', dbError);
           }
+        } else {
+          console.warn('⚠️ No sessionId available to save error chat record');
         }
       } finally {
         setIsLoading(false);
@@ -291,7 +373,22 @@ export const ChatInterface = () => {
         <div className="flex h-screen flex-col">
           {/* Fixed Header */}
           <header className="flex h-16 shrink-0 items-center justify-between px-4">
-            <div></div>
+            <div className="flex items-center gap-2">
+              {selectedAgent && (
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => navigate('/')}
+                  >
+                    ← {t('backToAgents')}
+                  </Button>
+                  <span className="text-sm text-muted-foreground">
+                    {selectedAgent.name}
+                  </span>
+                </div>
+              )}
+            </div>
             <LanguageSelector />
           </header>
 
@@ -314,24 +411,34 @@ export const ChatInterface = () => {
                         className="w-20 h-20 hidden dark:block"
                       />
                     </div>
-                    <h1 className="text-2xl font-semibold text-foreground mb-2">{t('appTitle')}</h1>
+                    <h1 className="text-2xl font-semibold mb-2">
+                      {selectedAgent ? (
+                        <span className="text-primary">{selectedAgent.name}</span>
+                      ) : (
+                        <span className="text-foreground">{t('appTitle')}</span>
+                      )}
+                    </h1>
                     {sessionId && (
                       <p className="text-sm text-muted-foreground">
-                        {t('appDescription')}
+                        {selectedAgent?.description || t('appDescription')}
                       </p>
                     )}
                   </div>
 
-                  {/* Example questions */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-2xl">
-                    {getExampleQuestions().map((question, index) => (
-                      <ExampleCard
-                        key={index}
-                        question={question}
-                        onClick={handleExampleClick}
-                      />
-                    ))}
-                  </div>
+                  {/* Example questions - only show if configured */}
+                  {selectedAgent?.exampleQuestions && selectedAgent.exampleQuestions.length > 0 && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-2xl">
+                      {selectedAgent.exampleQuestions
+                        .filter(question => question.trim().length > 0)
+                        .map((question, index) => (
+                          <ExampleCard
+                            key={index}
+                            question={question}
+                            onClick={handleExampleClick}
+                          />
+                        ))}
+                    </div>
+                  )}
                 </div>
               ) : (
                 /* Chat messages */

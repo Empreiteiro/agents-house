@@ -1,7 +1,7 @@
-import { ChatInterface } from "@/components/ChatInterface";
+import { HomePage } from "./HomePage";
 
 const Index = () => {
-  return <ChatInterface />;
+  return <HomePage />;
 };
 
 export default Index;

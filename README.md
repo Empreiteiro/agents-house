@@ -1,193 +1,170 @@
-# Welcome to your Lovable project
+# Langflow Agent - Open Source
 
-## Project info
+Um agente de chat inteligente e configurável construído com Langflow. Este projeto permite que você crie e configure seu próprio agente usando qualquer Flow do Langflow.
 
-**URL**: https://lovable.dev/projects/f74b3b86-ea6e-4e8a-a8e2-9ed6f1a23bd8
+## 🚀 Características
 
-## How can I edit this code?
+- **Configurável**: Configure sua própria URL do Flow e API Key do Langflow
+- **SQLite**: Banco de dados local usando SQLite (sem necessidade de serviços externos)
+- **Interface Moderna**: UI construída com React, TypeScript e shadcn/ui
+- **Multi-idioma**: Suporte para múltiplos idiomas
+- **Histórico de Chat**: Armazena todas as conversas localmente
+- **Feedback**: Sistema de feedback integrado
 
-There are several ways of editing your application.
+## 📋 Pré-requisitos
 
-**Use Lovable**
+- Node.js 18+ e npm
+- Um Flow do Langflow configurado e rodando
+- API Key do Langflow
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/f74b3b86-ea6e-4e8a-a8e2-9ed6f1a23bd8) and start prompting.
+## 🛠️ Instalação
 
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Configure environment variables.
-# Create a .env file in the root directory with the following variables:
-# SUPPORT_LANGFLOW_API_KEY=your_api_key_here
-# SUPPORT_LANGFLOW_URL=http://your-server:7860/api/v1/run/your-flow-id
-
-# Step 5: Start the development server with auto-reloading and an instant preview.
-npm run dev
-```
-
-## Running the Project
-
-### Development Mode
-
-To start the development server with hot reload:
-
+1. **Clone o repositório**
 ```bash
-npm run dev
+git clone <seu-repo-url>
+cd langflow-support-agent
 ```
 
-The application will be available at `http://localhost:8080` (or another port if 8080 is in use).
-
-### Production Build
-
-To build the project for production:
-
+2. **Instale as dependências do frontend**
 ```bash
-npm run build
+npm install
 ```
 
-To preview the production build locally:
-
+3. **Instale as dependências do backend**
 ```bash
-npm run preview
+cd server
+npm install
+cd ..
 ```
 
-### Build Options
+## ⚙️ Configuração
 
-- **Standard production build**: `npm run build`
-- **Development build** (with source maps): `npm run build:dev`
-- **Lint check**: `npm run lint`
+### Backend
 
-The production build will be output to the `dist/` directory.
+1. **Inicie o servidor backend**
+```bash
+cd server
+npm start
+```
 
-## Environment Configuration
+O servidor estará rodando em `http://localhost:3001` por padrão.
 
-This project requires the following environment variables to be set in a `.env` file:
+Você pode configurar a porta usando a variável de ambiente `PORT`:
+```bash
+PORT=3001 npm start
+```
 
+### Frontend
+
+1. **Configure a URL da API do backend** (opcional)
+
+Crie um arquivo `.env` na raiz do projeto:
 ```env
-# Langflow API Configuration
-SUPPORT_LANGFLOW_API_KEY=your_api_key_here
-SUPPORT_LANGFLOW_URL=http://34.121.141.105:7860/api/v1/run/7313c9ad-eb5e-439b-ba01-3dbc56210383
-
-# Analytics Configuration (Optional) - Auto-collects usage data from all users
-SUPPORT_ANALYTICS_SERVER_URL=https://your-analytics-server.com/api/analytics
+VITE_API_URL=http://localhost:3001
 ```
 
-### Environment Variables:
+Se não especificar, o frontend usará `http://localhost:3001` por padrão.
 
-- **SUPPORT_LANGFLOW_API_KEY**: Your Langflow API key for authentication
-- **SUPPORT_LANGFLOW_URL**: Complete URL to your Langflow API endpoint including the flow ID
-- **SUPPORT_ANALYTICS_SERVER_URL** (Optional): URL for automatic usage data collection from all users
-
-**Note**: Replace the values with your actual Langflow server details and API credentials.
-
-## Data Management & Analytics
-
-This application includes comprehensive data management with both local storage and server-side analytics:
-
-### **Local Storage (User Experience)**
-- All chat sessions and feedback stored locally in browser SQLite
-- Data persists between browser sessions
-- Users maintain full access to their conversation history
-- Automatic backup to localStorage
-- No login required - anonymous usage
-
-### **Automatic Analytics Collection (Your Data Insights)**
-- **Real-time data streaming** to your analytics server
-- **Every message and feedback** automatically sent to your database
-- **Anonymous user tracking** with unique identifiers
-- **Retry logic** with exponential backoff for reliability
-- **Non-blocking operation** - doesn't affect user experience
-- **Simple payload** with essential data only
-
-### **Data Export**
-- Users can download complete backup as JSON
-
-### **Analytics Data Format**
-Each interaction automatically sends:
-```json
-{
-  "type": "chat_message" | "feedback",
-  "data": {
-    "timestamp": "2024-01-15T14:30:45.123Z",
-    "question": "How do I install Langflow?",
-    "response": "To install Langflow...",
-    "session_id": "uuid"
-  },
-  "anonymous_user_id": "user_abc123_1705331045123",
-  "timestamp": "2024-01-15T14:30:45.123Z"
-}
+2. **Inicie o servidor de desenvolvimento**
+```bash
+npm run dev
 ```
 
-### **Server Setup for Analytics Collection**
+A aplicação estará disponível em `http://localhost:8080` (ou outra porta se 8080 estiver em uso).
 
-Your analytics server receives POST requests with:
-- **Real-time streaming** of all user interactions
-- **Automatic retry** if server is temporarily down
-- **Anonymous user tracking** (no personal data)
-- **Session tracking** across conversations
-- **Clean JSON payload** with essential data only
+## 🔧 Configurando o Langflow
 
-**Example PostgreSQL server included**: See `postgres-analytics-example.js` for a complete Node.js + PostgreSQL implementation with:
-- Automatic table creation
-- Performance indexes
-- Analytics dashboard endpoints
-- Health monitoring
+1. **Inicie a aplicação** e clique no ícone de configurações (⚙️) no canto superior direito
+2. **Insira sua URL do Flow do Langflow**:
+   - Formato: `http://seu-servidor:7860/api/v1/run/seu-flow-id`
+   - Exemplo: `http://localhost:7860/api/v1/run/abc123-def456-ghi789`
+3. **Insira sua API Key do Langflow**
+4. **Clique em "Test & Save"** para testar a conexão e salvar
 
-Benefits:
-- 📊 **Usage Analytics**: Track popular questions, response quality
-- 👥 **User Behavior**: Understand conversation patterns
-- 📈 **Performance Metrics**: Monitor engagement and satisfaction  
-- 🔍 **Content Insights**: Identify knowledge gaps
-- 🚀 **Product Improvement**: Data-driven enhancements
+A configuração é armazenada localmente no navegador e não é compartilhada.
 
-**Edit a file directly in GitHub**
+## 📦 Estrutura do Projeto
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+```
+langflow-support-agent/
+├── server/                 # Backend Node.js/Express com SQLite
+│   ├── index.js           # Servidor principal
+│   ├── package.json        # Dependências do backend
+│   └── database.sqlite     # Banco de dados SQLite (criado automaticamente)
+├── src/                    # Frontend React
+│   ├── components/         # Componentes React
+│   ├── contexts/           # Contextos React (Language, LangflowConfig)
+│   ├── hooks/              # Hooks customizados
+│   ├── lib/                # Utilitários e API client
+│   └── pages/              # Páginas
+└── package.json            # Dependências do frontend
+```
 
-**Use GitHub Codespaces**
+## 🗄️ Banco de Dados
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+O projeto usa SQLite para armazenar:
+- **Sessões**: Histórico de conversas
+- **Mensagens**: Mensagens de usuário e agente
+- **Feedback**: Avaliações e comentários dos usuários
 
-## What technologies are used for this project?
+O banco de dados é criado automaticamente na primeira execução do servidor em `server/database.sqlite`.
 
-This project is built with:
+## 🚢 Deploy
 
-- Support
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+### Backend
 
-## How can I deploy this project?
+O backend pode ser deployado em qualquer serviço que suporte Node.js:
+- Heroku
+- Railway
+- Render
+- DigitalOcean
+- AWS EC2
+- etc.
 
-Simply open [Lovable](https://lovable.dev/projects/f74b3b86-ea6e-4e8a-a8e2-9ed6f1a23bd8) and click on Share -> Publish.
+Certifique-se de:
+- Configurar a variável de ambiente `PORT` se necessário
+- Garantir que o arquivo `database.sqlite` seja persistente (ou use um volume)
 
-## Can I connect a custom domain to my Lovable project?
+### Frontend
 
-Yes, you can!
+O frontend pode ser deployado em:
+- Vercel
+- Netlify
+- GitHub Pages
+- Qualquer serviço de hospedagem estática
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+**Importante**: Configure a variável de ambiente `VITE_API_URL` apontando para a URL do seu backend em produção.
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+## 🔒 Segurança
+
+- As configurações do Langflow (URL e API Key) são armazenadas apenas no navegador do usuário
+- O backend atua como proxy para as chamadas da API do Langflow
+- Não há autenticação de usuário - cada navegador tem seu próprio ID de usuário gerado automaticamente
+
+## 📝 Scripts Disponíveis
+
+### Frontend
+- `npm run dev` - Inicia servidor de desenvolvimento
+- `npm run build` - Build para produção
+- `npm run preview` - Preview do build de produção
+- `npm run lint` - Executa o linter
+
+### Backend
+- `npm start` - Inicia o servidor
+- `npm run dev` - Inicia o servidor com watch mode (reinicia automaticamente)
+
+## 🤝 Contribuindo
+
+Contribuições são bem-vindas! Sinta-se à vontade para abrir issues ou pull requests.
+
+## 📄 Licença
+
+Este projeto é open source e está disponível sob a licença MIT.
+
+## 🆘 Suporte
+
+Se você encontrar problemas ou tiver dúvidas:
+1. Verifique se o backend está rodando
+2. Verifique se a URL do Langflow e a API Key estão corretas
+3. Verifique os logs do console do navegador e do servidor
+4. Abra uma issue no repositório

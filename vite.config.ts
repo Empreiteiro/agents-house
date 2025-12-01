@@ -1,7 +1,7 @@
 import react from "@vitejs/plugin-react-swc";
+import { componentTagger } from "lovable-tagger";
 import path from "path";
 import { defineConfig } from "vite";
-import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -18,5 +18,5 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
-  envPrefix: "SUPPORT_",
+  envPrefix: "VITE_",
 }));

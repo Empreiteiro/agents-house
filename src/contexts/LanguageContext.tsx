@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { translations, type TranslationKey } from '@/lib/translations';
+import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 
 export type Language = 'en' | 'pt' | 'es' | 'fr' | 'zh';
 
@@ -55,7 +55,14 @@ export const LanguageProvider = ({ children }: LanguageProviderProps) => {
   };
 
   const getExampleQuestions = (): readonly string[] => {
-    return translations[language].exampleQuestions || translations.en.exampleQuestions;
+    const questions = translations[language].exampleQuestions || translations.en.exampleQuestions;
+    // Ensure we always return an array
+    if (Array.isArray(questions)) {
+      return questions;
+    }
+    // Fallback to empty array if somehow it's not an array
+    console.warn('exampleQuestions is not an array, returning empty array');
+    return [];
   };
 
   const value = {

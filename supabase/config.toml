@@ -1,4 +1,0 @@
-project_id = "dzqelbnzmmjxvnkcguts"
-
-[functions.langflow-chat]
-verify_jwt = false

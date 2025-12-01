@@ -1,6 +1,5 @@
+import { api } from '@/lib/api';
 import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { User } from '@supabase/supabase-js';
 
 interface ChatRecord {
   id?: string;
@@ -28,131 +27,40 @@ interface Feedback {
 
 export const useDatabase = () => {
   const [isReady, setIsReady] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [browserSessionId, setBrowserSessionId] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
     
-    const initializeAuth = async () => {
+    const initialize = async () => {
       try {
-        console.log('🔐 Initializing authentication...');
+        console.log('🔐 Initializing database connection...');
         
-        // Check for existing session first
-        const { data: { session } } = await supabase.auth.getSession();
-        console.log('📱 Existing session:', session?.user ? 'Found' : 'Not found');
+        // Check health
+        await api.health();
         
-        if (session?.user) {
-          if (mounted) {
-            console.log('✅ Using existing user:', session.user.id);
-            setUser(session.user);
-            setIsReady(true);
-          }
+        // Get user ID from localStorage
+        const storedUserId = localStorage.getItem('agent_user_id');
+        if (storedUserId && mounted) {
+          console.log('✅ Using existing user:', storedUserId);
+          setUserId(storedUserId);
+          setIsReady(true);
         } else {
-          // Try anonymous auth first, then fallback to temp user
-          console.log('🔄 Attempting anonymous sign-in...');
-          
-          try {
-            const { data, error } = await supabase.auth.signInAnonymously();
-            
-            if (error && error.message.includes('Anonymous sign-ins are disabled')) {
-              console.log('⚠️ Anonymous auth disabled, creating temporary user...');
-              await createTempUser(mounted);
-            } else if (error) {
-              console.error('❌ Anonymous auth error:', error);
-              await createTempUser(mounted);
-            } else if (mounted && data.user) {
-              console.log('✅ Anonymous user created:', data.user.id);
-              setUser(data.user);
-              setIsReady(true);
-            }
-          } catch (authError) {
-            console.error('❌ Auth attempt failed:', authError);
-            await createTempUser(mounted);
+          // User ID will be created on first API call
+          if (mounted) {
+            setIsReady(true);
           }
         }
       } catch (error) {
-        console.error('❌ Error initializing auth:', error);
+        console.error('❌ Error initializing database:', error);
         if (mounted) {
           setIsReady(true);
         }
       }
     };
 
-    const createTempUser = async (mounted: boolean) => {
-      // Check if we have a stored temp user
-      const storedUser = localStorage.getItem('langflow_temp_user');
-      
-      if (storedUser) {
-        try {
-          const { email, password } = JSON.parse(storedUser);
-          console.log('🔄 Attempting to sign in existing temp user...');
-          
-          const { data, error } = await supabase.auth.signInWithPassword({
-            email,
-            password
-          });
-          
-          if (!error && data.user && mounted) {
-            console.log('✅ Temp user signed in:', data.user.id);
-            setUser(data.user);
-            setIsReady(true);
-            return;
-          }
-        } catch (e) {
-          console.log('🗑️ Clearing invalid stored user');
-          localStorage.removeItem('langflow_temp_user');
-        }
-      }
-      
-      // Create new temp user
-      const tempUser = {
-        email: `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}@temp.langflow`,
-        password: crypto.randomUUID()
-      };
-      
-      console.log('🔄 Creating new temp user:', tempUser.email);
-      
-      const { data, error } = await supabase.auth.signUp({
-        email: tempUser.email,
-        password: tempUser.password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/`
-        }
-      });
-      
-      if (!error && data.user && mounted) {
-        console.log('✅ Temp user created:', data.user.id);
-        localStorage.setItem('langflow_temp_user', JSON.stringify(tempUser));
-        setUser(data.user);
-        setIsReady(true);
-      } else {
-        console.error('❌ Failed to create temp user:', error);
-        if (mounted) {
-          setIsReady(true);
-        }
-      }
-    };
-
-    // Set up auth state listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        console.log('🔄 Auth state change:', event, session?.user ? `User: ${session.user.id}` : 'No user');
-        if (mounted) {
-          setUser(session?.user ?? null);
-          if (session?.user || event === 'SIGNED_OUT') {
-            setIsReady(true);
-          }
-        }
-      }
-    );
-
-    initializeAuth();
-
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
+    initialize();
   }, []);
 
   // Get sessions that belong to this browser only (using localStorage)
@@ -170,210 +78,136 @@ export const useDatabase = () => {
     }
   };
 
-  // Ensure session exists in database with proper user authentication
+  // Ensure session exists in database
   const ensureSession = async (sessionId: string): Promise<void> => {
-    if (!user?.id) {
-      throw new Error('User not authenticated');
-    }
-
     try {
-      const { data: existingSession } = await supabase
-        .from('sessions')
-        .select('session_id')
-        .eq('session_id', sessionId)
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      if (!existingSession) {
-        const { error } = await supabase
-          .from('sessions')
-          .insert({ 
-            session_id: sessionId,
-            user_id: user.id
-          });
-
-        if (error) {
-          console.error('Error creating session:', error);
-          throw error;
-        }
-      }
-    } catch (error: any) {
-      if (error.code === 'PGRST116') {
-        // Session doesn't exist, create it
-        const { error: insertError } = await supabase
-          .from('sessions')
-          .insert({ 
-            session_id: sessionId,
-            user_id: user.id
-          });
-
-        if (insertError) {
-          console.error('Error creating session:', insertError);
-          throw insertError;
-        }
-      } else {
-        throw error;
-      }
+      await api.createSession(sessionId);
+      console.log('✅ Session ensured:', sessionId);
+    } catch (error) {
+      console.error('❌ Error ensuring session:', error);
+      throw error;
     }
   };
 
   const saveChatRecord = async (question: string, response: string, sessionId: string): Promise<boolean> => {
-    console.log('💾 Attempting to save chat record...', { userId: user?.id, sessionId, question: question.substring(0, 50) + '...' });
-    
-    if (!user?.id) {
-      console.error('❌ Cannot save chat record: user not authenticated');
+    if (!sessionId) {
+      console.error('❌ Cannot save chat record: sessionId is required');
       return false;
     }
 
+    console.log('💾 Attempting to save chat record...', { 
+      sessionId, 
+      questionLength: question.length,
+      responseLength: response.length
+    });
+    
     try {
       // Ensure session exists
       console.log('🔄 Ensuring session exists...');
       await ensureSession(sessionId);
 
       // Save user message
-      const { error: userError } = await supabase
-        .from('session_messages')
-        .insert({
-          session_id: sessionId,
-          message: question,
-          type: 'user',
-          user_id: user.id
-        });
-
-      if (userError) {
-        console.error('Error saving user message:', userError);
-        return false;
-      }
+      console.log('💬 Saving user message...');
+      await api.saveMessage(sessionId, question, 'user');
+      console.log('✅ User message saved');
 
       // Save agent response
-      const { error: agentError } = await supabase
-        .from('session_messages')
-        .insert({
-          session_id: sessionId,
-          message: response,
-          type: 'agent',
-          user_id: user.id
-        });
-
-      if (agentError) {
-        console.error('Error saving agent message:', agentError);
-        return false;
-      }
-
-      // Update session timestamp
-      const { error: updateError } = await supabase
-        .from('sessions')
-        .update({ updated_at: new Date().toISOString() })
-        .eq('session_id', sessionId)
-        .eq('user_id', user.id);
-
-      if (updateError) {
-        console.error('Error updating session timestamp:', updateError);
-      }
+      console.log('🤖 Saving agent response...');
+      await api.saveMessage(sessionId, response, 'agent');
+      console.log('✅ Agent response saved');
 
       // Save session ID to browser storage as backup
       saveBrowserSession(sessionId);
 
+      console.log('✅ Chat record saved successfully');
       return true;
     } catch (error) {
-      console.error('Error saving chat record:', error);
+      console.error('❌ Error saving chat record:', error);
       return false;
     }
   };
 
   const getChatHistory = async (sessionId: string): Promise<ChatRecord[]> => {
-    if (!user?.id) {
-      return [];
-    }
-
     try {
-      const { data: messages, error } = await supabase
-        .from('session_messages')
-        .select('*')
-        .eq('session_id', sessionId)
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: true });
+      console.log('📚 Getting chat history for session:', sessionId);
+      const { messages } = await api.getMessages(sessionId);
 
-      if (error) {
-        console.error('Error getting chat history:', error);
+      if (!messages || messages.length === 0) {
+        console.log('📭 No messages found in API response');
         return [];
       }
 
-      if (!messages || messages.length === 0) return [];
+      console.log('📚 Received', messages.length, 'messages from API');
 
       // Group messages into pairs (user question + agent response)
+      // Messages are ordered by created_at, so we need to pair them correctly
       const records: ChatRecord[] = [];
-      for (let i = 0; i < messages.length; i += 2) {
-        const userMessage = messages[i];
-        const agentMessage = messages[i + 1];
+      let currentUserMessage: any = null;
 
-        if (userMessage && agentMessage && userMessage.type === 'user' && agentMessage.type === 'agent') {
+      for (const message of messages) {
+        if (message.type === 'user') {
+          // If we have a previous user message without a response, save it with empty response
+          if (currentUserMessage) {
+            records.push({
+              id: currentUserMessage.id,
+              timestamp: currentUserMessage.created_at,
+              question: currentUserMessage.message,
+              response: '',
+              session_id: currentUserMessage.session_id
+            });
+          }
+          currentUserMessage = message;
+        } else if (message.type === 'agent' && currentUserMessage) {
+          // Pair the agent response with the current user message
           records.push({
-            id: userMessage.id,
-            timestamp: userMessage.created_at,
-            question: userMessage.message,
-            response: agentMessage.message,
-            session_id: userMessage.session_id
+            id: currentUserMessage.id,
+            timestamp: currentUserMessage.created_at,
+            question: currentUserMessage.message,
+            response: message.message,
+            session_id: currentUserMessage.session_id
           });
+          currentUserMessage = null;
         }
       }
 
+      // If there's a user message without a response at the end, save it
+      if (currentUserMessage) {
+        records.push({
+          id: currentUserMessage.id,
+          timestamp: currentUserMessage.created_at,
+          question: currentUserMessage.message,
+          response: '',
+          session_id: currentUserMessage.session_id
+        });
+      }
+
+      console.log('📚 Grouped into', records.length, 'chat records');
       return records;
     } catch (error) {
-      console.error('Error getting chat history:', error);
+      console.error('❌ Error getting chat history:', error);
       return [];
     }
   };
 
   const getAllChatHistory = async (): Promise<ChatRecord[]> => {
-    if (!user?.id) {
-      return [];
-    }
-
     try {
-      const { data: messages, error } = await supabase
-        .from('session_messages')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
+      const { sessions } = await api.getSessions();
+      
+      if (!sessions || sessions.length === 0) return [];
 
-      if (error) {
-        console.error('Error getting all chat history:', error);
-        return [];
+      // Get messages for all sessions
+      const allRecords: ChatRecord[] = [];
+      for (const session of sessions) {
+        const records = await getChatHistory(session.session_id);
+        allRecords.push(...records);
       }
 
-      if (!messages || messages.length === 0) return [];
+      // Sort by timestamp descending
+      allRecords.sort((a, b) => 
+        new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+      );
 
-      // Group messages by session and create records
-      const sessionGroups: { [key: string]: any[] } = {};
-      messages.forEach(message => {
-        if (!sessionGroups[message.session_id]) {
-          sessionGroups[message.session_id] = [];
-        }
-        sessionGroups[message.session_id].push(message);
-      });
-
-      const records: ChatRecord[] = [];
-      Object.values(sessionGroups).forEach(sessionMessages => {
-        sessionMessages.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-        
-        for (let i = 0; i < sessionMessages.length; i += 2) {
-          const userMessage = sessionMessages[i];
-          const agentMessage = sessionMessages[i + 1];
-
-          if (userMessage && agentMessage && userMessage.type === 'user' && agentMessage.type === 'agent') {
-            records.push({
-              id: userMessage.id,
-              timestamp: userMessage.created_at,
-              question: userMessage.message,
-              response: agentMessage.message,
-              session_id: userMessage.session_id
-            });
-          }
-        }
-      });
-
-      return records;
+      return allRecords;
     } catch (error) {
       console.error('Error getting all chat history:', error);
       return [];
@@ -381,80 +215,36 @@ export const useDatabase = () => {
   };
 
   const getSessionSummaries = async (): Promise<SessionSummary[]> => {
-    if (!user?.id) {
-      return [];
-    }
-
     try {
-      const { data: sessions, error } = await supabase
-        .from('sessions')
-        .select(`
-          session_id,
-          created_at,
-          updated_at,
-          session_messages (
-            message,
-            type,
-            created_at
-          )
-        `)
-        .eq('user_id', user.id)
-        .order('updated_at', { ascending: false });
+      console.log('📚 Getting session summaries...');
+      const { sessions } = await api.getSessions();
 
-      if (error) {
-        console.error('Error getting session summaries:', error);
+      if (!sessions || sessions.length === 0) {
+        console.log('📭 No sessions found');
         return [];
       }
 
-      if (!sessions || sessions.length === 0) return [];
+      console.log('📚 Processing', sessions.length, 'sessions');
+      const summaries: SessionSummary[] = sessions.map(session => ({
+        session_id: session.session_id,
+        last_timestamp: session.updated_at,
+        message_count: Math.floor(session.message_count / 2), // Divide by 2 since we have user + agent pairs
+        last_question: session.last_question || 'No messages',
+        first_timestamp: session.created_at
+      }));
 
-      const summaries: SessionSummary[] = sessions.map(session => {
-        const messages = session.session_messages || [];
-        const userMessages = messages.filter((m: any) => m.type === 'user');
-        const lastUserMessage = userMessages[userMessages.length - 1];
-        
-        return {
-          session_id: session.session_id,
-          last_timestamp: session.updated_at,
-          message_count: Math.floor(messages.length / 2), // Divide by 2 since we have user + agent pairs
-          last_question: lastUserMessage?.message || 'No messages',
-          first_timestamp: session.created_at
-        };
-      });
-
+      console.log('✅ Created', summaries.length, 'session summaries');
       return summaries;
     } catch (error) {
-      console.error('Error getting session summaries:', error);
+      console.error('❌ Error getting session summaries:', error);
       return [];
     }
   };
 
   const clearChatHistory = async (): Promise<boolean> => {
-    if (!user?.id) {
-      return false;
-    }
-
     try {
-      const { error: messagesError } = await supabase
-        .from('session_messages')
-        .delete()
-        .eq('user_id', user.id);
-
-      const { error: feedbacksError } = await supabase
-        .from('feedbacks')
-        .delete()
-        .eq('user_id', user.id);
-
-      const { error: sessionsError } = await supabase
-        .from('sessions')
-        .delete()
-        .eq('user_id', user.id);
-
-      if (messagesError || feedbacksError || sessionsError) {
-        console.error('Error clearing data:', { messagesError, feedbacksError, sessionsError });
-        return false;
-      }
-
+      await api.clearUserData();
+      
       // Clear browser sessions from localStorage
       localStorage.removeItem('langflow_browser_sessions');
 
@@ -466,21 +256,8 @@ export const useDatabase = () => {
   };
 
   const clearSession = async (sessionId: string): Promise<boolean> => {
-    if (!user?.id) {
-      return false;
-    }
-
     try {
-      const { error } = await supabase
-        .from('sessions')
-        .delete()
-        .eq('session_id', sessionId)
-        .eq('user_id', user.id);
-
-      if (error) {
-        console.error('Error clearing session:', error);
-        return false;
-      }
+      await api.deleteSession(sessionId);
 
       // Remove from browser sessions
       const sessions = getBrowserSessions();
@@ -505,28 +282,11 @@ export const useDatabase = () => {
   };
 
   const saveFeedback = async (sessionId: string, rating: number, feedbackText: string): Promise<boolean> => {
-    if (!user?.id) {
-      console.error('Cannot save feedback: user not authenticated');
-      return false;
-    }
-
     try {
       // Ensure session exists
       await ensureSession(sessionId);
 
-      const { error } = await supabase
-        .from('feedbacks')
-        .insert({
-          session_id: sessionId,
-          feedback_rate: rating,
-          feedback_text: feedbackText,
-          user_id: user.id
-        });
-
-      if (error) {
-        console.error('Error saving feedback:', error);
-        return false;
-      }
+      await api.saveFeedback(sessionId, rating, feedbackText);
 
       return true;
     } catch (error) {
@@ -536,22 +296,8 @@ export const useDatabase = () => {
   };
 
   const getFeedbackBySession = async (sessionId: string): Promise<Feedback[]> => {
-    if (!user?.id) {
-      return [];
-    }
-
     try {
-      const { data: feedbacks, error } = await supabase
-        .from('feedbacks')
-        .select('*')
-        .eq('session_id', sessionId)
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error getting feedback by session:', error);
-        return [];
-      }
+      const { feedbacks } = await api.getFeedback(sessionId);
 
       return (feedbacks || []).map(f => ({
         id: f.id,
@@ -568,7 +314,7 @@ export const useDatabase = () => {
 
   return {
     isReady,
-    user,
+    user: userId ? { id: userId } : null,
     browserSessionId,
     saveChatRecord,
     getChatHistory,
@@ -583,3 +329,4 @@ export const useDatabase = () => {
     saveBrowserSession
   };
 };
+

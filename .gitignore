@@ -22,3 +22,16 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment variables
+.env
+.env.local
+.env.production
+
+# Database
+server/database.sqlite
+server/database.sqlite-journal
+
+# Build outputs
+build
+out

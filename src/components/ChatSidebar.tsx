@@ -1,7 +1,6 @@
-import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { ChatHistory } from "@/components/ChatHistory";
-import { Separator } from "@/components/ui/separator";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,9 +19,10 @@ import {
   SidebarMenuButton,
   SidebarMenuItem
 } from "@/components/ui/sidebar";
-import { useDatabase } from '@/hooks/useDatabase';
+import { useLangflowConfig } from '@/contexts/LangflowConfigContext';
 import { useLanguage } from "@/contexts/LanguageContext";
-import { Download, MessageCircle, MoreHorizontal, Plus, Trash2, Search } from 'lucide-react';
+import { useDatabase } from '@/hooks/useDatabase';
+import { Download, MessageCircle, MoreHorizontal, Plus, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 
@@ -43,6 +43,7 @@ interface ChatSidebarProps {
 export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }: ChatSidebarProps) => {
   const { getSessionSummaries, clearSession, exportChatHistory, isReady } = useDatabase();
   const { t } = useLanguage();
+  const { selectedAgent } = useLangflowConfig();
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [showHistory, setShowHistory] = useState(false);
 
@@ -52,12 +53,53 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
     }
   }, [isReady, currentSessionId]);
 
+  // Reload sessions periodically to catch new messages
+  useEffect(() => {
+    if (!isReady) return;
+
+    const interval = setInterval(() => {
+      loadSessions();
+    }, 3000); // Reload every 3 seconds
+
+    return () => clearInterval(interval);
+  }, [isReady]);
+
+  // Also reload when window gains focus (user comes back to tab)
+  useEffect(() => {
+    const handleFocus = () => {
+      if (isReady) {
+        loadSessions();
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
+  }, [isReady]);
+
+  // Reload when a chat message is saved
+  useEffect(() => {
+    const handleMessageSaved = () => {
+      if (isReady) {
+        console.log('🔄 Chat message saved, reloading sessions...');
+        // Small delay to ensure database write is complete
+        setTimeout(() => {
+          loadSessions();
+        }, 500);
+      }
+    };
+
+    window.addEventListener('chatMessageSaved', handleMessageSaved);
+    return () => window.removeEventListener('chatMessageSaved', handleMessageSaved);
+  }, [isReady]);
+
   const loadSessions = async () => {
     try {
+      console.log('📋 Loading session summaries...');
       const sessionSummaries = await getSessionSummaries();
+      console.log('📋 Loaded', sessionSummaries.length, 'sessions');
       setSessions(sessionSummaries);
     } catch (error) {
-      console.error('Error loading sessions:', error);
+      console.error('❌ Error loading sessions:', error);
     }
   };
 
@@ -130,7 +172,13 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
     <Sidebar className="w-[350px]">
       <SidebarHeader>
         <div className="flex items-center px-4 h-16">
-          <span className="font-semibold text-sidebar-foreground">{t('supportAgent')}</span>
+          <span className="font-semibold">
+            {selectedAgent ? (
+              <span className="text-primary">{selectedAgent.name}</span>
+            ) : (
+              <span className="text-sidebar-foreground">{t('supportAgent')}</span>
+            )}
+          </span>
         </div>
       </SidebarHeader>
 
@@ -175,7 +223,12 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
           
           <SidebarGroupContent className="px-2 pt-2">
             <SidebarMenu>
-              {sessions.map((session) => (
+              {sessions.length === 0 ? (
+                <div className="px-2 py-4 text-sm text-sidebar-foreground/50 text-center">
+                  No chat history yet
+                </div>
+              ) : (
+                sessions.map((session) => (
                 <SidebarMenuItem key={session.session_id}>
                   <SidebarMenuButton
                     isActive={session.session_id === currentSessionId}
@@ -216,7 +269,8 @@ export const ChatSidebar = ({ currentSessionId, onSessionSelect, onNewSession }:
                     </DropdownMenu>
                   </SidebarMenuAction>
                 </SidebarMenuItem>
-              ))}
+              ))
+              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
